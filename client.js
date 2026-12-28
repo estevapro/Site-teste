@@ -15,6 +15,8 @@ const btnAudio = document.getElementById('btnAudio');
 const statusLigacao = document.getElementById('statusLigacao');
 const audioRemoto = document.getElementById('audioRemoto');
 
+const iconeTelefone = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>';
+
 let meuGenero = 'homem';
 let buscaGenero = 'todos';
 let emConversa = false, emLigacao = false, ligacaoLiberada = false;
@@ -116,10 +118,10 @@ socket.on('chat_iniciado', (dados) => {
     emConversa = true;
     ligacaoLiberada = false;
     divMensagens.innerHTML = '';
-    const nomes = { homem: 'Homem', mulher: 'Mulher', outro: 'Alguém' };
+    const nomes = { homem: 'Homem', mulher: 'Mulher', outro: 'Outros' };
     tituloParceiro.textContent = nomes[dados.generoParceiro] || 'Estranho';
     statusLigacao.textContent = 'Online agora';
-    adicionarLog('Conectado! A ligação de voz libera em 5 minutos.', 'status');
+    adicionarLog('Conectado! A ligação libera em 5 minutos.', 'status');
 
     inputMsg.disabled = false;
     btnEnviar.disabled = false;
@@ -131,7 +133,6 @@ socket.on('chat_iniciado', (dados) => {
     inputMsg.focus();
     iniciarContagemDesbloqueioLigacao(dados.tempoParaLigar || 300000);
 });
-
 function iniciarContagemDesbloqueioLigacao(tempoMs) {
     clearInterval(intervaloDesbloqueio);
     let segs = Math.floor(tempoMs / 1000);
@@ -141,7 +142,7 @@ function iniciarContagemDesbloqueioLigacao(tempoMs) {
             clearInterval(intervaloDesbloqueio);
             ligacaoLiberada = true;
             btnLigar.disabled = false;
-            btnLigar.textContent = 'Ligar';
+            btnLigar.innerHTML = iconeTelefone;
             adicionarLog('Ligação de voz liberada! (Máx 10 min)', 'status');
             return;
         }
@@ -156,6 +157,7 @@ socket.on('nova_mensagem', (texto) => adicionarBalaoTexto(texto, false));
 socket.on('nova_midia', (dados) => adicionarBalaoMidia(dados.tipo, dados.conteudo, false));
 socket.on('aviso_spam', (msg) => adicionarLog(msg, 'aviso'));
 socket.on('parceiro_saiu', () => resetarInterface('A pessoa saiu da conversa.', 'status'));
+
 function resetarInterface(mensagemLog, classeLog) {
     emConversa = false;
     ligacaoLiberada = false;
@@ -168,7 +170,7 @@ function resetarInterface(mensagemLog, classeLog) {
         statusLigacao.textContent = 'Clique em Novo Chat';
     }
     inputMsg.disabled = true; btnEnviar.disabled = true; btnFoto.disabled = true;
-    btnAudio.disabled = true; btnLigar.disabled = true; btnLigar.textContent = 'Ligar';
+    btnAudio.disabled = true; btnLigar.disabled = true; btnLigar.innerHTML = iconeTelefone;
     btnDenunciar.disabled = true; btnProximo.textContent = 'Novo Chat';
 }
 
@@ -230,7 +232,6 @@ btnAudio.addEventListener('click', async () => {
             mediaRecorder.start();
             gravandoAudio = true;
             btnAudio.classList.add('gravando');
-            btnAudio.textContent = '⏹️';
             inputMsg.placeholder = 'Gravando áudio...';
         } catch (err) { alert('Permita o acesso ao microfone.'); }
     } else { pararGravacaoAudio(true); }
@@ -240,8 +241,7 @@ function pararGravacaoAudio(enviar) {
     if (mediaRecorder && gravandoAudio) { if (!enviar) audioChunks = []; mediaRecorder.stop(); }
     gravandoAudio = false;
     btnAudio.classList.remove('gravando');
-    btnAudio.textContent = '🎤';
-    inputMsg.placeholder = 'Digite uma mensagem...';
+    inputMsg.placeholder = 'Mensagem';
 }
 
 async function iniciarConexaoWebRTC() {
@@ -315,10 +315,11 @@ function encerrarAudio() {
 function atualizarEstadoBotaoLigar(ativo, iniciarTimer) {
     emLigacao = ativo;
     if (ativo) {
-        btnLigar.textContent = 'Desligar'; btnLigar.classList.add('em-chamada');
+        btnLigar.innerHTML = iconeTelefone; btnLigar.classList.add('em-chamada');
         if (iniciarTimer) iniciarCronometroChamada();
     } else {
-        btnLigar.textContent = 'Ligar'; btnLigar.classList.remove('em-chamada');
+        btnLigar.innerHTML = iconeTelefone; btnLigar.classList.remove('em-chamada');
         if (emConversa) statusLigacao.textContent = 'Online agora';
     }
 }
+
