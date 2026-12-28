@@ -1,291 +1,3 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>EcoChat - Chat de Vídeo e Voz Anônimo</title>
-  <meta name="description" content="Converse ao vivo por vídeo, voz e texto com pessoas aleatórias no EcoChat.">
-  <meta name="robots" content="index, follow">
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
-    html, body { width: 100%; height: 100%; height: 100dvh; background-color: #000000; color: #f5f5f5; overflow: hidden; display: flex; justify-content: center; }
-    .app-container { width: 100%; max-width: 900px; height: 100%; height: 100dvh; background-color: #050505; display: flex; flex-direction: column; border-left: 1px solid #18181b; border-right: 1px solid #18181b; position: relative; }
-    header { background-color: #0a0a0a; padding: 10px 14px; border-bottom: 1px solid #18181b; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-shrink: 0; }
-    .brand-wrapper { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .logo-app-icon { width: 38px; height: 38px; background: linear-gradient(145deg, #121214 0%, #050505 100%); border: 1px solid #27272a; border-radius: 10px; display: flex; justify-content: center; align-items: center; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.8); flex-shrink: 0; }
-    .logo-app-icon svg { width: 26px; height: 26px; filter: drop-shadow(0 0 3px rgba(56, 189, 248, 0.5)); }
-    .title-area h1 { color: #ffffff; font-size: 1.25rem; line-height: 1.1; }
-    .title-area h1 span { color: #a1a1aa; font-weight: 600; }
-    #status { font-size: 0.75rem; color: #71717a; display: block; margin-top: 2px; }
-    .cam-corner-box { display: flex; align-items: center; gap: 8px; background-color: #000000; border: 1px solid #18181b; padding: 5px 8px; border-radius: 10px; flex-shrink: 0; }
-    .cam-preview { width: 52px; height: 38px; background: #0d0d0d; border: 1px solid #27272a; border-radius: 6px; position: relative; display: flex; flex-direction: column; justify-content: center; align-items: center; overflow: hidden; }
-    .cam-preview svg { width: 18px; height: 18px; fill: #e4e4e7; }
-    .cam-live-tag { position: absolute; top: 2px; left: 4px; display: flex; align-items: center; gap: 3px; font-size: 0.5rem; font-weight: bold; color: #ef4444; }
-    .rec-dot { width: 5px; height: 5px; background: #ef4444; border-radius: 50%; animation: blink 1s infinite; }
-    .cam-timer { font-size: 0.6rem; color: #a1a1aa; font-weight: bold; margin-top: 1px; }
-    #call-btn { background-color: #25d366; color: #000000; border: none; border-radius: 20px; padding: 8px 12px; font-size: 0.82rem; font-weight: bold; display: flex; align-items: center; gap: 5px; cursor: pointer; }
-    #call-btn.calling { background-color: #38bdf8; color: #000000; }
-    #call-btn.in-call { background-color: #ef4444; color: #ffffff; }
-    #call-btn:disabled { background-color: #18181b; color: #52525b; cursor: not-allowed; }
-
-    /* NOTIFICAÇÃO FLUTUANTE ESTILO CELULAR (EM DESTAQUE AZUL NEON + GRAFITE) */
-    .call-toast {
-      position: absolute;
-      top: 68px;
-      left: 50%;
-      transform: translateX(-50%) translateY(-130%);
-      width: calc(100% - 24px);
-      max-width: 440px;
-      background: linear-gradient(135deg, #0f172a 0%, #090d16 100%);
-      border: 1.5px solid #38bdf8;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.9), 0 0 20px rgba(56, 189, 248, 0.35);
-      border-radius: 16px;
-      padding: 12px 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      z-index: 99;
-      opacity: 0;
-      pointer-events: none;
-      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .call-toast.show {
-      transform: translateX(-50%) translateY(0);
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    .toast-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
-    .toast-icon {
-      width: 38px;
-      height: 38px;
-      border-radius: 50%;
-      background: rgba(56, 189, 248, 0.15);
-      border: 1px solid #38bdf8;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      flex-shrink: 0;
-      animation: neonPulse 1.2s infinite;
-    }
-    .toast-icon svg { width: 18px; height: 18px; fill: #38bdf8; }
-
-    .toast-text { min-width: 0; }
-    .toast-title { font-size: 0.9rem; font-weight: 700; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .toast-sub { font-size: 0.75rem; color: #38bdf8; margin-top: 1px; }
-
-    .toast-actions { display: flex; gap: 6px; flex-shrink: 0; }
-    .t-btn-accept { background-color: #38bdf8; color: #000000; border: none; padding: 8px 13px; border-radius: 12px; font-weight: 700; font-size: 0.8rem; cursor: pointer; }
-    .t-btn-reject { background-color: #27272a; color: #ffffff; border: 1px solid #3f3f46; padding: 8px 12px; border-radius: 12px; font-weight: 700; font-size: 0.8rem; cursor: pointer; }
-
-    #video-area { display: none; position: relative; width: 100%; height: 45%; min-height: 210px; background-color: #000000; border-bottom: 1px solid #18181b; flex-shrink: 0; }
-    #video-area.active { display: block; }
-    #remote-video { width: 100%; height: 100%; object-fit: cover; background: #050505; }
-    #local-video { position: absolute; bottom: 10px; right: 10px; width: 95px; height: 130px; object-fit: cover; border-radius: 10px; border: 1px solid #3f3f46; background: #0a0a0a; transform: scaleX(-1); box-shadow: 0 4px 12px rgba(0,0,0,0.9); }
-    #chat-box { flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; background-color: #050505; }
-    .msg { max-width: 78%; padding: 10px 14px; border-radius: 12px; font-size: 0.95rem; line-height: 1.4; word-wrap: break-word; }
-    .me { align-self: flex-end; background-color: #27272a; color: #ffffff; border: 1px solid #3f3f46; border-bottom-right-radius: 2px; }
-    .stranger { align-self: flex-start; background-color: #121214; color: #e4e4e7; border: 1px solid #1f1f23; border-bottom-left-radius: 2px; }
-    .system { align-self: center; background: none; color: #71717a; font-size: 0.85rem; font-style: italic; text-align: center; }
-    #controls { background-color: #0a0a0a; padding: 10px 12px; border-top: 1px solid #18181b; display: flex; gap: 8px; flex-shrink: 0; }
-    #next-btn { background-color: #dc2626; color: white; padding: 10px 14px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; flex-shrink: 0; }
-    #msg-input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 8px; border: 1px solid #27272a; background-color: #000000; color: white; outline: none; font-size: 16px; }
-    #msg-input:disabled { opacity: 0.5; }
-    #send-btn { background-color: #ffffff; color: #000000; padding: 10px 14px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; flex-shrink: 0; }
-    #send-btn:disabled { background-color: #18181b; color: #52525b; cursor: not-allowed; }
-    @media (max-width: 480px) {
-      .app-container { border-left: none; border-right: none; }
-      header { padding: 8px 10px; }
-      .title-area h1 { font-size: 1.15rem; }
-      .cam-preview { width: 46px; height: 34px; }
-      #call-btn { padding: 7px 10px; font-size: 0.78rem; }
-      #local-video { width: 80px; height: 110px; }
-      #controls { padding: 8px 10px; gap: 6px; }
-    }
-    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
-    @keyframes neonPulse {
-      0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.6); }
-      70% { box-shadow: 0 0 0 10px rgba(56, 189, 248, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
-    }
-  </style>
-</head>
-<body>
-  <div class="app-container">
-    <header>
-      <div class="brand-wrapper">
-        <div class="logo-app-icon">
-          <svg viewBox="0 0 64 64" fill="none" xmlns="http://w3.org">
-            <path d="M32 10C19.3 10 9 19.4 9 31C9 36.2 11.1 41 14.5 44.7L11.5 53.5L21.2 50.1C24.5 51.3 28.2 52 32 52C44.7 52 55 42.6 55 31C55 19.4 44.7 10 32 10Z" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M27.5 26.5C26.2 27.8 25.5 29.3 25.5 31C25.5 32.7 26.2 34.2 27.5 35.5" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
-            <path d="M23.5 22.5C21.1 24.8 19.8 27.8 19.8 31C19.8 34.2 21.1 37.2 23.5 39.5" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
-            <path d="M19.5 18.5C16.1 21.8 14.2 26.2 14.2 31C14.2 35.8 16.1 40.2 19.5 43.5" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/>
-            <path d="M36.5 26.5C37.8 27.8 38.5 29.3 38.5 31C38.5 32.7 37.8 34.2 36.5 35.5" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
-            <path d="M40.5 22.5C42.9 24.8 44.2 27.8 44.2 31C44.2 34.2 42.9 37.2 40.5 39.5" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
-            <path d="M44.5 18.5C47.9 21.8 49.8 26.2 49.8 31C49.8 35.8 47.9 40.2 44.5 43.5" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/>
-          </svg>
-        </div>
-        <div class="title-area">
-          <h1>Eco<span>Chat</span></h1>
-          <span id="status">Desconectado</span>
-        </div>
-      </div>
-
-      <div class="cam-corner-box">
-        <div class="cam-preview" title="Câmera ao vivo">
-          <div class="cam-live-tag"><span class="rec-dot"></span>AO VIVO</div>
-          <svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>
-          <span class="cam-timer" id="cam-timer">00:00</span>
-        </div>
-
-        <button id="call-btn" disabled>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M6.62 10.79a15.053 15.053 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.61 21 3 13.39 3 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/></svg>
-          <span id="call-btn-text">Ligar</span>
-        </button>
-      </div>
-    </header>
-
-    <!-- NOTIFICAÇÃO FLUTUANTE: QUANDO VOCÊ ESTÁ LIGANDO -->
-    <div class="call-toast" id="outgoing-toast">
-      <div class="toast-left">
-        <div class="toast-icon">
-          <svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>
-        </div>
-        <div class="toast-text">
-          <div class="toast-title">Chamando por vídeo...</div>
-          <div class="toast-sub">Aguardando a pessoa aceitar</div>
-        </div>
-      </div>
-      <div class="toast-actions">
-        <button class="t-btn-reject" id="cancel-call-btn">Cancelar</button>
-      </div>
-    </div>
-
-    <!-- NOTIFICAÇÃO FLUTUANTE: QUANDO A OUTRA PESSOA TE LIGA -->
-    <div class="call-toast" id="incoming-toast">
-      <div class="toast-left">
-        <div class="toast-icon">
-          <svg viewBox="0 0 24 24"><path d="M6.62 10.79a15.053 15.053 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.61 21 3 13.39 3 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/></svg>
-        </div>
-        <div class="toast-text">
-          <div class="toast-title">Chamada de vídeo recebida</div>
-          <div class="toast-sub">EcoChat • Ao vivo</div>
-        </div>
-      </div>
-      <div class="toast-actions">
-        <button class="t-btn-accept" id="accept-call-btn">Atender</button>
-        <button class="t-btn-reject" id="reject-call-btn">Recusar</button>
-      </div>
-    </div>
-
-    <div id="video-area">
-      <video id="remote-video" autoplay playsinline></video>
-      <video id="local-video" autoplay playsinline muted></video>
-    </div>
-
-    <div id="chat-box">
-      <div class="msg system">Clique em "Iniciar" para entrar no chat de texto. Depois clique em "Ligar" no topo para chamada de vídeo.</div>
-    </div>
-
-    <div id="controls">
-      <button id="next-btn">Iniciar</button>
-      <input type="text" id="msg-input" placeholder="Digite sua mensagem..." disabled autocomplete="off">
-      <button id="send-btn" disabled>Enviar</button>
-    </div>
-  </div>
-
-  <script src="/socket.io/socket.io.js"></script>
-  <script>
-    const socket = io();
-    const chatBox = document.getElementById('chat-box');
-    const statusText = document.getElementById('status');
-    const nextBtn = document.getElementById('next-btn');
-    const callBtn = document.getElementById('call-btn');
-    const callBtnText = document.getElementById('call-btn-text');
-    const camTimer = document.getElementById('cam-timer');
-    const msgInput = document.getElementById('msg-input');
-    const sendBtn = document.getElementById('send-btn');
-    const videoArea = document.getElementById('video-area');
-    const localVideo = document.getElementById('local-video');
-    const remoteVideo = document.getElementById('remote-video');
-    const outgoingToast = document.getElementById('outgoing-toast');
-    const cancelCallBtn = document.getElementById('cancel-call-btn');
-    const incomingToast = document.getElementById('incoming-toast');
-    const acceptCallBtn = document.getElementById('accept-call-btn');
-    const rejectCallBtn = document.getElementById('reject-call-btn');
-
-    let callTimer = null;
-    let ringInterval = null;
-    let audioCtx = null;
-    let seconds = 0;
-    let isChatConnected = false;
-    let isVideoActive = false;
-    let isCallingOut = false;
-    let localStream = null;
-    let peerConnection = null;
-
-    const rtcConfig = {
-      iceServers: [
-        { urls: 'stun:https://google.com' },
-        { urls: 'stun:https://google.com' }
-      ]
-    };
-
-    function startRingtone() {
-      stopRingtone();
-      try {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const playBeep = () => {
-          if (!audioCtx) return;
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(520, audioCtx.currentTime);
-          osc.frequency.setValueAtTime(640, audioCtx.currentTime + 0.15);
-          gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.45);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start();
-          osc.stop(audioCtx.currentTime + 0.45);
-          if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
-        };
-        playBeep();
-        ringInterval = setInterval(playBeep, 1600);
-      } catch (e) {}
-    }
-
-    function stopRingtone() {
-      clearInterval(ringInterval);
-      ringInterval = null;
-      if (audioCtx) {
-        audioCtx.close().catch(() => {});
-        audioCtx = null;
-      }
-      if (navigator.vibrate) navigator.vibrate(0);
-    }
-
-    function formatTime(s) {
-      const min = String(Math.floor(s / 60)).padStart(2, '0');
-      const sec = String(s % 60).padStart(2, '0');
-      return `${min}:${sec}`;
-    }
-
-    function startTimer() {
-      clearInterval(callTimer);
-      seconds = 0;
-      camTimer.textContent = '00:00';
-      callTimer = setInterval(() => {
-        seconds++;
-        camTimer.textContent = formatTime(seconds);
-      }, 1000);
-    }
     function stopVideoOnly() {
       stopRingtone();
       clearInterval(callTimer);
@@ -428,6 +140,393 @@
       stopRingtone();
       isCallingOut = false;
       outgoingToast.classList.remove('show');
+      callBtn.classList.remove('calling');
+
+      const camOk = await startCamera();
+      if (!camOk) {
+        socket.emit('end_video_only');
+        return;
+      }
+      isVideoActive = true;
+      callBtn.classList.add('in-call');
+      callBtnText.textContent = 'Desligar';
+      statusText.textContent = 'Ao vivo • Vídeo e Texto';
+      startTimer();
+      addMessage('Chamada aceita! Conectando vídeo...', 'system');
+
+      createPeerConnection();
+      const offer = await peerConnection.createOffer();
+      await peerConnection.setLocalDescription(offer);
+      socket.emit('webrtc_offer', offer);
+    });
+
+    socket.on('call_rejected', () => {
+      stopVideoOnly();
+      addMessage('A outra pessoa recusou a chamada de vídeo.', 'system');
+    });
+
+    function sendMessage() {
+      const text = msgInput.value;
+      if (text.trim() === '') return;
+      addMessage(text, 'me');
+      socket.emit('send_message', text);
+      msgInput.value = '';
+    }
+
+    sendBtn.addEventListener('click', sendMessage);
+    msgInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') sendMessage();
+    });
+
+    socket.on('waiting', () => {
+      isChatConnected = false;
+      callBtn.disabled = true;
+      statusText.textContent = 'Procurando alguém...';
+      msgInput.disabled = true;
+      sendBtn.disabled = true;
+      addMessage('Aguardando outra pessoa entrar no chat...', 'system');
+    });
+
+    socket.on('matched', () => {
+      isChatConnected = true;
+      callBtn.disabled = false;
+      chatBox.innerHTML = '';
+      statusText.textContent = 'Conectado (Chat de texto)';
+      msgInput.disabled = false;
+      sendBtn.disabled = false;
+      msgInput.focus();
+      addMessage('Chat conectado! Clique em "Ligar" no topo quando quiser chamar por vídeo.', 'system');
+    });
+
+    socket.on('webrtc_offer', async (offer) => {
+      if (!peerConnection) createPeerConnection();
+      await peerConnection.setRemoteDescription(new RTCSessionDescription(offer));
+      const answer = await peerConnection.createAnswer();
+      await peerConnection.setLocalDescription(answer);
+      socket.emit('webrtc_answer', answer);
+    });
+
+    socket.on('webrtc_answer', async (answer) => {
+      if (peerConnection) {
+        await peerConnection.setRemoteDescription(new RTCSessionDescription(answer));
+      }
+    });
+
+    socket.on('webrtc_ice', async (candidate) => {
+      if (peerConnection) {
+        try {
+          await peerConnection.addIceCandidate(new RTCIceCandidate(candidate));
+        } catch (e) {}
+      }
+    });
+
+    socket.on('partner_ended_video', () => {
+      stopVideoOnly();
+      addMessage('A outra pessoa encerrou ou cancelou a chamada. Vocês continuam no chat de texto.', 'system');
+    });
+
+    socket.on('receive_message', (msg) => {
+      addMessage(msg, 'stranger');
+    });
+
+    socket.on('partner_disconnected', () => {
+      stopVideoOnly();
+      isChatConnected = false;
+      callBtn.disabled = true;
+      statusText.textContent = 'Desconectado';
+      msgInput.disabled = true;
+      sendBtn.disabled = true;
+      addMessage('A pessoa saiu do chat. Clique em "Próximo" para buscar outra.', 'system');
+    });
+  </script>
+</body>
+</html>
+<body>
+  <div class="app-container">
+    <header>
+      <div class="brand-wrapper">
+        <div class="logo-app-icon">
+          <svg viewBox="0 0 64 64" fill="none" xmlns="http://w3.org">
+            <path d="M32 10C19.3 10 9 19.4 9 31C9 36.2 11.1 41 14.5 44.7L11.5 53.5L21.2 50.1C24.5 51.3 28.2 52 32 52C44.7 52 55 42.6 55 31C55 19.4 44.7 10 32 10Z" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M27.5 26.5C26.2 27.8 25.5 29.3 25.5 31C25.5 32.7 26.2 34.2 27.5 35.5" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M23.5 22.5C21.1 24.8 19.8 27.8 19.8 31C19.8 34.2 21.1 37.2 23.5 39.5" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M19.5 18.5C16.1 21.8 14.2 26.2 14.2 31C14.2 35.8 16.1 40.2 19.5 43.5" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M36.5 26.5C37.8 27.8 38.5 29.3 38.5 31C38.5 32.7 37.8 34.2 36.5 35.5" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M40.5 22.5C42.9 24.8 44.2 27.8 44.2 31C44.2 34.2 42.9 37.2 40.5 39.5" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M44.5 18.5C47.9 21.8 49.8 26.2 49.8 31C49.8 35.8 47.9 40.2 44.5 43.5" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="title-area">
+          <h1>Eco<span>Chat</span></h1>
+          <span id="status">Desconectado</span>
+        </div>
+      </div>
+
+      <div class="cam-corner-box">
+        <div class="cam-preview" title="Câmera ao vivo">
+          <div class="cam-live-tag"><span class="rec-dot"></span>AO VIVO</div>
+          <svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>
+          <span class="cam-timer" id="cam-timer">00:00</span>
+        </div>
+
+        <button id="call-btn" disabled>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M6.62 10.79a15.053 15.053 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.61 21 3 13.39 3 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/></svg>
+          <span id="call-btn-text">Ligar</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- NOTIFICAÇÃO EXCLUSIVA PARA QUEM RECEBE A CHAMADA -->
+    <div class="call-toast" id="incoming-toast">
+      <div class="toast-left">
+        <div class="toast-icon">
+          <svg viewBox="0 0 24 24"><path d="M6.62 10.79a15.053 15.053 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.61 21 3 13.39 3 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/></svg>
+        </div>
+        <div class="toast-text">
+          <div class="toast-title">Chamada de vídeo recebida</div>
+          <div class="toast-sub">A pessoa está te ligando agora</div>
+        </div>
+      </div>
+      <div class="toast-actions">
+        <button class="t-btn-accept" id="accept-call-btn">Atender</button>
+        <button class="t-btn-reject" id="reject-call-btn">Recusar</button>
+      </div>
+    </div>
+
+    <div id="video-area">
+      <video id="remote-video" autoplay playsinline></video>
+      <video id="local-video" autoplay playsinline muted></video>
+    </div>
+
+    <div id="chat-box">
+      <div class="msg system">Clique em "Iniciar" para entrar no chat de texto. Depois clique em "Ligar" no topo para chamada de vídeo.</div>
+    </div>
+
+    <div id="controls">
+      <button id="next-btn">Iniciar</button>
+      <input type="text" id="msg-input" placeholder="Digite sua mensagem..." disabled autocomplete="off">
+      <button id="send-btn" disabled>Enviar</button>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    const chatBox = document.getElementById('chat-box');
+    const statusText = document.getElementById('status');
+    const nextBtn = document.getElementById('next-btn');
+    const callBtn = document.getElementById('call-btn');
+    const callBtnText = document.getElementById('call-btn-text');
+    const camTimer = document.getElementById('cam-timer');
+    const msgInput = document.getElementById('msg-input');
+    const sendBtn = document.getElementById('send-btn');
+    const videoArea = document.getElementById('video-area');
+    const localVideo = document.getElementById('local-video');
+    const remoteVideo = document.getElementById('remote-video');
+    const incomingToast = document.getElementById('incoming-toast');
+    const acceptCallBtn = document.getElementById('accept-call-btn');
+    const rejectCallBtn = document.getElementById('reject-call-btn');
+
+    let callTimer = null;
+    let ringInterval = null;
+    let audioCtx = null;
+    let seconds = 0;
+    let isChatConnected = false;
+    let isVideoActive = false;
+    let isCallingOut = false;
+    let localStream = null;
+    let peerConnection = null;
+
+    const rtcConfig = {
+      iceServers: [
+        { urls: 'stun:https://google.com' },
+        { urls: 'stun:https://google.com' }
+      ]
+    };
+
+    function startRingtone() {
+      stopRingtone();
+      try {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const playBeep = () => {
+          if (!audioCtx) return;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, audioCtx.currentTime);
+          osc.frequency.setValueAtTime(640, audioCtx.currentTime + 0.15);
+          gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.45);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.45);
+          if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+        };
+        playBeep();
+        ringInterval = setInterval(playBeep, 1600);
+      } catch (e) {}
+    }
+
+    function stopRingtone() {
+      clearInterval(ringInterval);
+      ringInterval = null;
+      if (audioCtx) {
+        audioCtx.close().catch(() => {});
+        audioCtx = null;
+      }
+      if (navigator.vibrate) navigator.vibrate(0);
+    }
+
+    function formatTime(s) {
+      const min = String(Math.floor(s / 60)).padStart(2, '0');
+      const sec = String(s % 60).padStart(2, '0');
+      return `${min}:${sec}`;
+    }
+
+    function startTimer() {
+      clearInterval(callTimer);
+      seconds = 0;
+      camTimer.textContent = '00:00';
+      callTimer = setInterval(() => {
+        seconds++;
+        camTimer.textContent = formatTime(seconds);
+      }, 1000);
+    }
+    function stopVideoOnly() {
+      stopRingtone();
+      clearInterval(callTimer);
+      isVideoActive = false;
+      isCallingOut = false;
+      incomingToast.classList.remove('show');
+      callBtn.classList.remove('in-call', 'calling');
+      callBtnText.textContent = 'Ligar';
+      camTimer.textContent = '00:00';
+
+      if (peerConnection) {
+        peerConnection.close();
+        peerConnection = null;
+      }
+      if (localStream) {
+        localStream.getTracks().forEach(track => track.stop());
+        localStream = null;
+      }
+      localVideo.srcObject = null;
+      remoteVideo.srcObject = null;
+      videoArea.classList.remove('active');
+
+      if (isChatConnected) {
+        statusText.textContent = 'Conectado (Chat de texto)';
+      }
+    }
+
+    function addMessage(text, type) {
+      const div = document.createElement('div');
+      div.classList.add('msg', type);
+      div.textContent = text;
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    async function startCamera() {
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        localVideo.srcObject = localStream;
+        videoArea.classList.add('active');
+        return true;
+      } catch (err) {
+        addMessage('Permita o acesso à câmera e microfone no navegador para a ligação.', 'system');
+        return false;
+      }
+    }
+
+    function createPeerConnection() {
+      peerConnection = new RTCPeerConnection(rtcConfig);
+      if (localStream) {
+        localStream.getTracks().forEach(track => peerConnection.addTrack(track, localStream));
+      }
+      peerConnection.ontrack = (event) => {
+        remoteVideo.srcObject = event.streams[0];
+      };
+      peerConnection.onicecandidate = (event) => {
+        if (event.candidate) {
+          socket.emit('webrtc_ice', event.candidate);
+        }
+      };
+    }
+
+    nextBtn.addEventListener('click', () => {
+      stopVideoOnly();
+      isChatConnected = false;
+      callBtn.disabled = true;
+      chatBox.innerHTML = '';
+      nextBtn.textContent = 'Próximo';
+      if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission();
+      }
+      socket.emit('find_partner');
+    });
+
+    // Quem liga vê apenas o botão azul "Chamando..." (sem notificação na própria tela)
+    callBtn.addEventListener('click', () => {
+      if (!isChatConnected) return;
+
+      if (isVideoActive || isCallingOut) {
+        stopVideoOnly();
+        socket.emit('end_video_only');
+        addMessage('Você encerrou a chamada.', 'system');
+        return;
+      }
+
+      isCallingOut = true;
+      callBtn.classList.add('calling');
+      callBtnText.textContent = 'Chamando...';
+      statusText.textContent = 'Chamando por vídeo...';
+      addMessage('Chamando a outra pessoa...', 'system');
+      socket.emit('call_request');
+    });
+
+    // A notificação flutuante aparece APENAS para a pessoa oposta (quem recebe a chamada)
+    socket.on('incoming_call', () => {
+      if (!isChatConnected) return;
+      incomingToast.classList.add('show');
+      statusText.textContent = 'Recebendo chamada...';
+      startRingtone();
+
+      if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+        new Notification('EcoChat • Chamada de vídeo', {
+          body: 'A pessoa está te ligando agora!'
+        });
+      }
+    });
+
+    acceptCallBtn.addEventListener('click', async () => {
+      stopRingtone();
+      incomingToast.classList.remove('show');
+      const camOk = await startCamera();
+      if (!camOk) {
+        socket.emit('call_rejected');
+        return;
+      }
+      isVideoActive = true;
+      callBtn.classList.add('in-call');
+      callBtnText.textContent = 'Desligar';
+      statusText.textContent = 'Ao vivo • Vídeo e Texto';
+      startTimer();
+      addMessage('Você atendeu a chamada de vídeo.', 'system');
+      socket.emit('call_accepted');
+    });
+
+    rejectCallBtn.addEventListener('click', () => {
+      stopRingtone();
+      incomingToast.classList.remove('show');
+      statusText.textContent = 'Conectado (Chat de texto)';
+      addMessage('Você recusou a chamada de vídeo.', 'system');
+      socket.emit('call_rejected');
+    });
+
+    socket.on('call_accepted', async () => {
+      isCallingOut = false;
       callBtn.classList.remove('calling');
 
       const camOk = await startCamera();
