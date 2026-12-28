@@ -44,7 +44,7 @@ io.on('connection', (socket) => {
     }
   });
 
-  socket.on('disconnect_partner', () => {
+  socket.on('disconnect_call', () => {
     if (waitingUser && waitingUser.id === socket.id) {
       waitingUser = null;
     }
