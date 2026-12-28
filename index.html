@@ -28,10 +28,10 @@
     #call-btn.in-call { background-color: #ef4444; color: #ffffff; }
     #call-btn:disabled { background-color: #18181b; color: #52525b; cursor: not-allowed; }
 
-    /* Banner de Chamada Recebida (quando a outra pessoa liga para você) */
-    #incoming-call-bar {
+    /* Banner visível para QUEM LIGA ("Chamando...") */
+    #outgoing-call-bar {
       display: none;
-      background-color: #121214;
+      background-color: #141417;
       border-bottom: 1px solid #27272a;
       padding: 12px 16px;
       justify-content: space-between;
@@ -40,9 +40,26 @@
       flex-shrink: 0;
       animation: pulseBg 1.5s infinite;
     }
+    #outgoing-call-bar.active { display: flex; }
+
+    /* Banner visível para QUEM RECEBE A LIGAÇÃO ("Atender / Recusar") */
+    #incoming-call-bar {
+      display: none;
+      background-color: #141417;
+      border-bottom: 1px solid #25d366;
+      padding: 12px 16px;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+      animation: pulseBg 1.2s infinite;
+    }
     #incoming-call-bar.active { display: flex; }
-    .incoming-info { display: flex; align-items: center; gap: 10px; font-size: 0.9rem; font-weight: 600; color: #ffffff; }
-    .incoming-actions { display: flex; gap: 8px; }
+
+    .call-bar-info { display: flex; align-items: center; gap: 10px; font-size: 0.9rem; font-weight: 600; color: #ffffff; }
+    .ring-dot { width: 10px; height: 10px; background: #25d366; border-radius: 50%; animation: blink 0.8s infinite; flex-shrink: 0; }
+    .ring-dot.yellow { background: #eab308; }
+    .call-bar-actions { display: flex; gap: 8px; flex-shrink: 0; }
     .btn-accept { background-color: #25d366; color: #000000; border: none; padding: 8px 14px; border-radius: 20px; font-weight: bold; font-size: 0.82rem; cursor: pointer; }
     .btn-reject { background-color: #ef4444; color: #ffffff; border: none; padding: 8px 14px; border-radius: 20px; font-weight: bold; font-size: 0.82rem; cursor: pointer; }
 
@@ -69,9 +86,10 @@
       #call-btn { padding: 7px 10px; font-size: 0.78rem; }
       #local-video { width: 80px; height: 110px; }
       #controls { padding: 8px 10px; gap: 6px; }
+      .call-bar-info { font-size: 0.82rem; }
     }
     @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
-    @keyframes pulseBg { 0%, 100% { background-color: #121214; } 50% { background-color: #1c1c21; } }
+    @keyframes pulseBg { 0%, 100% { background-color: #121214; } 50% { background-color: #1d1d22; } }
   </style>
 </head>
 <body>
@@ -109,12 +127,24 @@
       </div>
     </header>
 
-    <!-- Barra de Chamada Recebida -->
-    <div id="incoming-call-bar">
-      <div class="incoming-info">
-        <span>📹 A pessoa está te ligando por vídeo...</span>
+    <!-- Barra que aparece para QUEM ESTÁ LIGANDO -->
+    <div id="outgoing-call-bar">
+      <div class="call-bar-info">
+        <span class="ring-dot yellow"></span>
+        <span>Chamando por vídeo... aguardando atender</span>
       </div>
-      <div class="incoming-actions">
+      <div class="call-bar-actions">
+        <button class="btn-reject" id="cancel-call-btn">Cancelar</button>
+      </div>
+    </div>
+
+    <!-- Barra que aparece para QUEM ESTÁ RECEBENDO A LIGAÇÃO -->
+    <div id="incoming-call-bar">
+      <div class="call-bar-info">
+        <span class="ring-dot"></span>
+        <span>A pessoa está te ligando por vídeo...</span>
+      </div>
+      <div class="call-bar-actions">
         <button class="btn-accept" id="accept-call-btn">Atender</button>
         <button class="btn-reject" id="reject-call-btn">Recusar</button>
       </div>
@@ -126,7 +156,7 @@
     </div>
 
     <div id="chat-box">
-      <div class="msg system">Clique em "Iniciar" para entrar no chat de texto. Depois você pode ligar o vídeo a qualquer momento.</div>
+      <div class="msg system">Clique em "Iniciar" para entrar no chat de texto. Depois clique em "Ligar" no topo para chamada de vídeo.</div>
     </div>
 
     <div id="controls">
@@ -150,6 +180,8 @@
     const videoArea = document.getElementById('video-area');
     const localVideo = document.getElementById('local-video');
     const remoteVideo = document.getElementById('remote-video');
+    const outgoingCallBar = document.getElementById('outgoing-call-bar');
+    const cancelCallBtn = document.getElementById('cancel-call-btn');
     const incomingCallBar = document.getElementById('incoming-call-bar');
     const acceptCallBtn = document.getElementById('accept-call-btn');
     const rejectCallBtn = document.getElementById('reject-call-btn');
@@ -189,6 +221,7 @@
       clearInterval(callTimer);
       isVideoActive = false;
       isCallingOut = false;
+      outgoingCallBar.classList.remove('active');
       incomingCallBar.classList.remove('active');
       callBtn.classList.remove('in-call', 'calling');
       callBtnText.textContent = 'Ligar';
@@ -255,7 +288,6 @@
       socket.emit('find_partner');
     });
 
-    // Botão Ligar envia solicitação de chamada para a outra pessoa
     callBtn.addEventListener('click', () => {
       if (!isChatConnected) return;
 
@@ -267,6 +299,7 @@
       }
 
       isCallingOut = true;
+      outgoingCallBar.classList.add('active');
       callBtn.classList.add('calling');
       callBtnText.textContent = 'Chamando...';
       statusText.textContent = 'Chamando por vídeo...';
@@ -274,7 +307,12 @@
       socket.emit('call_request');
     });
 
-    // Quando a outra pessoa te liga, aparece a barra para atender ou recusar
+    cancelCallBtn.addEventListener('click', () => {
+      stopVideoOnly();
+      socket.emit('end_video_only');
+      addMessage('Você cancelou a chamada.', 'system');
+    });
+
     socket.on('incoming_call', () => {
       if (!isChatConnected) return;
       incomingCallBar.classList.add('active');
@@ -305,9 +343,9 @@
       socket.emit('call_rejected');
     });
 
-    // Quando a outra pessoa aceita a sua chamada, inicia o vídeo
     socket.on('call_accepted', async () => {
       isCallingOut = false;
+      outgoingCallBar.classList.remove('active');
       callBtn.classList.remove('calling');
       const camOk = await startCamera();
       if (!camOk) {
@@ -389,7 +427,7 @@
 
     socket.on('partner_ended_video', () => {
       stopVideoOnly();
-      addMessage('A outra pessoa encerrou a chamada de vídeo. Vocês continuam no chat de texto.', 'system');
+      addMessage('A outra pessoa encerrou ou cancelou a chamada. Vocês continuam no chat de texto.', 'system');
     });
 
     socket.on('receive_message', (msg) => {
