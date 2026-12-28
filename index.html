@@ -24,95 +24,65 @@
     .rec-dot { width: 5px; height: 5px; background: #ef4444; border-radius: 50%; animation: blink 1s infinite; }
     .cam-timer { font-size: 0.6rem; color: #a1a1aa; font-weight: bold; margin-top: 1px; }
     #call-btn { background-color: #25d366; color: #000000; border: none; border-radius: 20px; padding: 8px 12px; font-size: 0.82rem; font-weight: bold; display: flex; align-items: center; gap: 5px; cursor: pointer; }
-    #call-btn.calling { background-color: #eab308; color: #000000; }
+    #call-btn.calling { background-color: #38bdf8; color: #000000; }
     #call-btn.in-call { background-color: #ef4444; color: #ffffff; }
     #call-btn:disabled { background-color: #18181b; color: #52525b; cursor: not-allowed; }
 
-    /* OVERLAY CENTRAL DE DESTAQUE PARA CHAMADA (QUEM LIGA E QUEM RECEBE) */
-    .call-modal-overlay {
-      display: none;
+    /* NOTIFICAÇÃO FLUTUANTE ESTILO CELULAR (EM DESTAQUE AZUL NEON + GRAFITE) */
+    .call-toast {
       position: absolute;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.88);
-      backdrop-filter: blur(8px);
-      z-index: 100;
-      justify-content: center;
-      align-items: center;
-      padding: 20px;
-    }
-    .call-modal-overlay.active { display: flex; }
-
-    .call-modal-card {
-      width: 100%;
-      max-width: 340px;
-      background: #0d0d10;
-      border: 1px solid #27272a;
-      border-radius: 24px;
-      padding: 28px 20px;
-      text-align: center;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.95);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 14px;
-    }
-    .call-modal-card.incoming {
-      border: 2px solid #25d366;
-      box-shadow: 0 0 35px rgba(37, 211, 102, 0.25);
-    }
-    .call-modal-card.outgoing {
-      border: 2px solid #eab308;
-      box-shadow: 0 0 35px rgba(234, 179, 8, 0.2);
-    }
-
-    .pulse-avatar {
-      width: 76px;
-      height: 76px;
-      border-radius: 50%;
-      background: #18181b;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      position: relative;
-      margin-bottom: 4px;
-    }
-    .call-modal-card.incoming .pulse-avatar {
-      border: 2px solid #25d366;
-      animation: ringPulseGreen 1.3s infinite;
-    }
-    .call-modal-card.outgoing .pulse-avatar {
-      border: 2px solid #eab308;
-      animation: ringPulseYellow 1.3s infinite;
-    }
-    .pulse-avatar svg { width: 34px; height: 34px; fill: #ffffff; }
-
-    .call-modal-title { font-size: 1.2rem; font-weight: 700; color: #ffffff; }
-    .call-modal-sub { font-size: 0.88rem; color: #a1a1aa; margin-top: -6px; }
-
-    .modal-btn-group {
-      display: flex;
-      justify-content: center;
-      gap: 16px;
-      width: 100%;
-      margin-top: 10px;
-    }
-    .modal-btn {
-      flex: 1;
-      padding: 13px 16px;
-      border: none;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-130%);
+      width: calc(100% - 24px);
+      max-width: 440px;
+      background: linear-gradient(135deg, #0f172a 0%, #090d16 100%);
+      border: 1.5px solid #38bdf8;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.9), 0 0 20px rgba(56, 189, 248, 0.35);
       border-radius: 16px;
-      font-size: 0.95rem;
-      font-weight: 700;
-      cursor: pointer;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      z-index: 99;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .call-toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .toast-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .toast-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid #38bdf8;
       display: flex;
       justify-content: center;
       align-items: center;
-      gap: 8px;
-      transition: transform 0.15s;
+      flex-shrink: 0;
+      animation: neonPulse 1.2s infinite;
     }
-    .modal-btn:active { transform: scale(0.96); }
-    .btn-accept { background-color: #25d366; color: #000000; }
-    .btn-reject { background-color: #ef4444; color: #ffffff; }
+    .toast-icon svg { width: 18px; height: 18px; fill: #38bdf8; }
+
+    .toast-text { min-width: 0; }
+    .toast-title { font-size: 0.9rem; font-weight: 700; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .toast-sub { font-size: 0.75rem; color: #38bdf8; margin-top: 1px; }
+
+    .toast-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .t-btn-accept { background-color: #38bdf8; color: #000000; border: none; padding: 8px 13px; border-radius: 12px; font-weight: 700; font-size: 0.8rem; cursor: pointer; }
+    .t-btn-reject { background-color: #27272a; color: #ffffff; border: 1px solid #3f3f46; padding: 8px 12px; border-radius: 12px; font-weight: 700; font-size: 0.8rem; cursor: pointer; }
 
     #video-area { display: none; position: relative; width: 100%; height: 45%; min-height: 210px; background-color: #000000; border-bottom: 1px solid #18181b; flex-shrink: 0; }
     #video-area.active { display: block; }
@@ -139,15 +109,10 @@
       #controls { padding: 8px 10px; gap: 6px; }
     }
     @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
-    @keyframes ringPulseGreen {
-      0% { box-shadow: 0 0 0 0 rgba(37, 211, 102, 0.6); }
-      70% { box-shadow: 0 0 0 18px rgba(37, 211, 102, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(37, 211, 102, 0); }
-    }
-    @keyframes ringPulseYellow {
-      0% { box-shadow: 0 0 0 0 rgba(234, 179, 8, 0.5); }
-      70% { box-shadow: 0 0 0 18px rgba(234, 179, 8, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(234, 179, 8, 0); }
+    @keyframes neonPulse {
+      0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.6); }
+      70% { box-shadow: 0 0 0 10px rgba(56, 189, 248, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
     }
   </style>
 </head>
@@ -186,32 +151,36 @@
       </div>
     </header>
 
-    <!-- MODAL CENTRAL DE DESTAQUE: QUANDO VOCÊ LIGA -->
-    <div class="call-modal-overlay" id="outgoing-modal">
-      <div class="call-modal-card outgoing">
-        <div class="pulse-avatar">
+    <!-- NOTIFICAÇÃO FLUTUANTE: QUANDO VOCÊ ESTÁ LIGANDO -->
+    <div class="call-toast" id="outgoing-toast">
+      <div class="toast-left">
+        <div class="toast-icon">
           <svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>
         </div>
-        <div class="call-modal-title">Chamando por vídeo...</div>
-        <div class="call-modal-sub">Aguardando a outra pessoa atender</div>
-        <div class="modal-btn-group">
-          <button class="modal-btn btn-reject" id="cancel-call-btn">Cancelar</button>
+        <div class="toast-text">
+          <div class="toast-title">Chamando por vídeo...</div>
+          <div class="toast-sub">Aguardando a pessoa aceitar</div>
         </div>
+      </div>
+      <div class="toast-actions">
+        <button class="t-btn-reject" id="cancel-call-btn">Cancelar</button>
       </div>
     </div>
 
-    <!-- MODAL CENTRAL DE DESTAQUE: QUANDO A OUTRA PESSOA TE LIGA -->
-    <div class="call-modal-overlay" id="incoming-modal">
-      <div class="call-modal-card incoming">
-        <div class="pulse-avatar">
+    <!-- NOTIFICAÇÃO FLUTUANTE: QUANDO A OUTRA PESSOA TE LIGA -->
+    <div class="call-toast" id="incoming-toast">
+      <div class="toast-left">
+        <div class="toast-icon">
           <svg viewBox="0 0 24 24"><path d="M6.62 10.79a15.053 15.053 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.61 21 3 13.39 3 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/></svg>
         </div>
-        <div class="call-modal-title">Chamada de Vídeo</div>
-        <div class="call-modal-sub">A pessoa está te ligando agora...</div>
-        <div class="modal-btn-group">
-          <button class="modal-btn btn-reject" id="reject-call-btn">Recusar</button>
-          <button class="modal-btn btn-accept" id="accept-call-btn">Atender</button>
+        <div class="toast-text">
+          <div class="toast-title">Chamada de vídeo recebida</div>
+          <div class="toast-sub">EcoChat • Ao vivo</div>
         </div>
+      </div>
+      <div class="toast-actions">
+        <button class="t-btn-accept" id="accept-call-btn">Atender</button>
+        <button class="t-btn-reject" id="reject-call-btn">Recusar</button>
       </div>
     </div>
 
@@ -245,9 +214,9 @@
     const videoArea = document.getElementById('video-area');
     const localVideo = document.getElementById('local-video');
     const remoteVideo = document.getElementById('remote-video');
-    const outgoingModal = document.getElementById('outgoing-modal');
+    const outgoingToast = document.getElementById('outgoing-toast');
     const cancelCallBtn = document.getElementById('cancel-call-btn');
-    const incomingModal = document.getElementById('incoming-modal');
+    const incomingToast = document.getElementById('incoming-toast');
     const acceptCallBtn = document.getElementById('accept-call-btn');
     const rejectCallBtn = document.getElementById('reject-call-btn');
 
@@ -268,7 +237,6 @@
       ]
     };
 
-    // Toque sonoro de chamada (estilo telefone) + vibração no celular
     function startRingtone() {
       stopRingtone();
       try {
@@ -323,8 +291,8 @@
       clearInterval(callTimer);
       isVideoActive = false;
       isCallingOut = false;
-      outgoingModal.classList.remove('active');
-      incomingModal.classList.remove('active');
+      outgoingToast.classList.remove('show');
+      incomingToast.classList.remove('show');
       callBtn.classList.remove('in-call', 'calling');
       callBtnText.textContent = 'Ligar';
       camTimer.textContent = '00:00';
@@ -387,6 +355,9 @@
       callBtn.disabled = true;
       chatBox.innerHTML = '';
       nextBtn.textContent = 'Próximo';
+      if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission();
+      }
       socket.emit('find_partner');
     });
 
@@ -401,7 +372,7 @@
       }
 
       isCallingOut = true;
-      outgoingModal.classList.add('active');
+      outgoingToast.classList.add('show');
       callBtn.classList.add('calling');
       callBtnText.textContent = 'Chamando...';
       statusText.textContent = 'Chamando por vídeo...';
@@ -417,14 +388,20 @@
 
     socket.on('incoming_call', () => {
       if (!isChatConnected) return;
-      incomingModal.classList.add('active');
+      incomingToast.classList.add('show');
       statusText.textContent = 'Recebendo chamada...';
       startRingtone();
+
+      if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+        new Notification('EcoChat • Chamada de vídeo', {
+          body: 'A pessoa está te ligando agora!'
+        });
+      }
     });
 
     acceptCallBtn.addEventListener('click', async () => {
       stopRingtone();
-      incomingModal.classList.remove('active');
+      incomingToast.classList.remove('show');
       const camOk = await startCamera();
       if (!camOk) {
         socket.emit('call_rejected');
@@ -441,7 +418,7 @@
 
     rejectCallBtn.addEventListener('click', () => {
       stopRingtone();
-      incomingModal.classList.remove('active');
+      incomingToast.classList.remove('show');
       statusText.textContent = 'Conectado (Chat de texto)';
       addMessage('Você recusou a chamada de vídeo.', 'system');
       socket.emit('call_rejected');
@@ -450,7 +427,7 @@
     socket.on('call_accepted', async () => {
       stopRingtone();
       isCallingOut = false;
-      outgoingModal.classList.remove('active');
+      outgoingToast.classList.remove('show');
       callBtn.classList.remove('calling');
 
       const camOk = await startCamera();
