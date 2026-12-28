@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>EcoChat - Chat Anônimo Online em Tempo Real</title>
-  <meta name="description" content="Converse gratuitamente com pessoas aleatórias em tempo real no EcoChat. Chat anônimo rápido, sem cadastro e direto pelo navegador.">
+  <title>EcoChat - Chat de Vídeo e Voz Anônimo</title>
+  <meta name="description" content="Converse ao vivo por vídeo, voz e texto com pessoas aleatórias no EcoChat.">
   <meta name="robots" content="index, follow">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
@@ -42,12 +42,7 @@
       gap: 8px;
       flex-shrink: 0;
     }
-    .brand-wrapper {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
+    .brand-wrapper { display: flex; align-items: center; gap: 10px; min-width: 0; }
 
     .logo-app-icon {
       width: 38px;
@@ -61,29 +56,11 @@
       box-shadow: 0 4px 12px rgba(0, 168, 255, 0.25);
       flex-shrink: 0;
     }
-    .logo-app-icon svg {
-      width: 26px;
-      height: 26px;
-      filter: drop-shadow(0 0 4px #00a8ff);
-    }
+    .logo-app-icon svg { width: 26px; height: 26px; filter: drop-shadow(0 0 4px #00a8ff); }
 
-    .title-area { min-width: 0; }
-    .title-area h1 {
-      color: #ffffff;
-      font-size: 1.25rem;
-      letter-spacing: -0.3px;
-      line-height: 1.1;
-    }
+    .title-area h1 { color: #ffffff; font-size: 1.25rem; line-height: 1.1; }
     .title-area h1 span { color: #38bdf8; }
-    #status {
-      font-size: 0.75rem;
-      color: #94a3b8;
-      display: block;
-      margin-top: 2px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
+    #status { font-size: 0.75rem; color: #94a3b8; display: block; margin-top: 2px; }
 
     .cam-corner-box {
       display: flex;
@@ -135,9 +112,40 @@
       align-items: center;
       gap: 5px;
       cursor: pointer;
-      transition: 0.2s;
     }
     #call-btn.in-call { background-color: #ef4444; color: #ffffff; }
+
+    /* Área de Vídeo Real Cara a Cara (aparece durante a ligação) */
+    #video-area {
+      display: none;
+      position: relative;
+      width: 100%;
+      height: 45%;
+      min-height: 210px;
+      background-color: #000000;
+      border-bottom: 1px solid #1f2937;
+      flex-shrink: 0;
+    }
+    #video-area.active { display: block; }
+    #remote-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #0d121b;
+    }
+    #local-video {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      width: 95px;
+      height: 130px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 2px solid #38bdf8;
+      background: #1e293b;
+      transform: scaleX(-1);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+    }
 
     #chat-box {
       flex: 1;
@@ -172,182 +180,10 @@
       .title-area h1 { font-size: 1.15rem; }
       .cam-preview { width: 46px; height: 34px; }
       #call-btn { padding: 7px 10px; font-size: 0.78rem; }
-      #chat-box { padding: 12px; }
-      .msg { max-width: 85%; font-size: 0.92rem; }
+      #local-video { width: 80px; height: 110px; }
       #controls { padding: 8px 10px; gap: 6px; }
-      #next-btn, #send-btn { padding: 10px 11px; font-size: 0.85rem; }
     }
 
     @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
   </style>
 </head>
-<body>
-  <div class="app-container">
-    <header>
-      <div class="brand-wrapper">
-        <div class="logo-app-icon">
-          <svg viewBox="0 0 64 64" fill="none" xmlns="http://w3.org">
-            <path d="M32 10C19.3 10 9 19.4 9 31C9 36.2 11.1 41 14.5 44.7L11.5 53.5L21.2 50.1C24.5 51.3 28.2 52 32 52C44.7 52 55 42.6 55 31C55 19.4 44.7 10 32 10Z" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M27.5 26.5C26.2 27.8 25.5 29.3 25.5 31C25.5 32.7 26.2 34.2 27.5 35.5" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
-            <path d="M23.5 22.5C21.1 24.8 19.8 27.8 19.8 31C19.8 34.2 21.1 37.2 23.5 39.5" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
-            <path d="M19.5 18.5C16.1 21.8 14.2 26.2 14.2 31C14.2 35.8 16.1 40.2 19.5 43.5" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/>
-            <path d="M36.5 26.5C37.8 27.8 38.5 29.3 38.5 31C38.5 32.7 37.8 34.2 36.5 35.5" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
-            <path d="M40.5 22.5C42.9 24.8 44.2 27.8 44.2 31C44.2 34.2 42.9 37.2 40.5 39.5" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
-            <path d="M44.5 18.5C47.9 21.8 49.8 26.2 49.8 31C49.8 35.8 47.9 40.2 44.5 43.5" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/>
-          </svg>
-        </div>
-        <div class="title-area">
-          <h1>Eco<span>Chat</span></h1>
-          <span id="status">Desconectado</span>
-        </div>
-      </div>
-
-      <div class="cam-corner-box">
-        <div class="cam-preview" title="Câmera ao vivo">
-          <div class="cam-live-tag"><span class="rec-dot"></span>AO VIVO</div>
-          <svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>
-          <span class="cam-timer" id="cam-timer">00:00</span>
-        </div>
-
-        <button id="call-btn">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M6.62 10.79a15.053 15.053 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.61 21 3 13.39 3 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/></svg>
-          <span id="call-btn-text">Ligar</span>
-        </button>
-      </div>
-    </header>
-
-    <div id="chat-box">
-      <div class="msg system">Clique em "Iniciar" ou em "Ligar" no topo para conversar agora.</div>
-    </div>
-
-    <div id="controls">
-      <button id="next-btn">Iniciar</button>
-      <input type="text" id="msg-input" placeholder="Digite sua mensagem..." disabled autocomplete="off">
-      <button id="send-btn" disabled>Enviar</button>
-    </div>
-  </div>
-
-  <script src="/socket.io/socket.io.js"></script>
-  <script>
-    const socket = io();
-    const chatBox = document.getElementById('chat-box');
-    const statusText = document.getElementById('status');
-    const nextBtn = document.getElementById('next-btn');
-    const callBtn = document.getElementById('call-btn');
-    const callBtnText = document.getElementById('call-btn-text');
-    const camTimer = document.getElementById('cam-timer');
-    const msgInput = document.getElementById('msg-input');
-    const sendBtn = document.getElementById('send-btn');
-
-    let callTimer = null;
-    let seconds = 0;
-    let isConnected = false;
-
-    function formatTime(s) {
-      const min = String(Math.floor(s / 60)).padStart(2, '0');
-      const sec = String(s % 60).padStart(2, '0');
-      return `${min}:${sec}`;
-    }
-
-    function startTimer() {
-      clearInterval(callTimer);
-      seconds = 0;
-      camTimer.textContent = '00:00';
-      callTimer = setInterval(() => {
-        seconds++;
-        camTimer.textContent = formatTime(seconds);
-      }, 1000);
-    }
-
-    function resetCallUI() {
-      clearInterval(callTimer);
-      isConnected = false;
-      callBtn.classList.remove('in-call');
-      callBtnText.textContent = 'Ligar';
-      camTimer.textContent = '00:00';
-    }
-
-    function addMessage(text, type) {
-      const div = document.createElement('div');
-      div.classList.add('msg', type);
-      div.textContent = text;
-      chatBox.appendChild(div);
-      chatBox.scrollTop = chatBox.scrollHeight;
-    }
-
-    // Conexão instantânea ao clicar em Ligar (sem contagem regressiva)
-    callBtn.addEventListener('click', () => {
-      if (isConnected) {
-        resetCallUI();
-        socket.emit('disconnect_call');
-        statusText.textContent = 'Chamada encerrada';
-        msgInput.disabled = true;
-        sendBtn.disabled = true;
-        addMessage('Você encerrou a ligação.', 'system');
-        return;
-      }
-
-      isConnected = true;
-      callBtn.classList.add('in-call');
-      callBtnText.textContent = 'Desligar';
-      nextBtn.textContent = 'Próximo';
-      chatBox.innerHTML = '';
-      socket.emit('find_partner');
-    });
-
-    nextBtn.addEventListener('click', () => {
-      resetCallUI();
-      isConnected = true;
-      callBtn.classList.add('in-call');
-      callBtnText.textContent = 'Desligar';
-      chatBox.innerHTML = '';
-      nextBtn.textContent = 'Próximo';
-      socket.emit('find_partner');
-    });
-
-    function sendMessage() {
-      const text = msgInput.value;
-      if (text.trim() === '') return;
-      addMessage(text, 'me');
-      socket.emit('send_message', text);
-      msgInput.value = '';
-    }
-
-    sendBtn.addEventListener('click', sendMessage);
-    msgInput.addEventListener('keypress', (e) => {
-      if (e.key === 'Enter') sendMessage();
-    });
-
-    socket.on('waiting', () => {
-      isConnected = true;
-      statusText.textContent = 'Chamando...';
-      msgInput.disabled = true;
-      sendBtn.disabled = true;
-      addMessage('Aguardando outra pessoa entrar...', 'system');
-    });
-
-    socket.on('matched', () => {
-      isConnected = true;
-      chatBox.innerHTML = '';
-      statusText.textContent = 'Ao vivo • Conectado';
-      startTimer();
-      msgInput.disabled = false;
-      sendBtn.disabled = false;
-      msgInput.focus();
-      addMessage('Conectado ao vivo! Diga oi.', 'system');
-    });
-
-    socket.on('receive_message', (msg) => {
-      addMessage(msg, 'stranger');
-    });
-
-    socket.on('partner_disconnected', () => {
-      resetCallUI();
-      statusText.textContent = 'Desconectado';
-      msgInput.disabled = true;
-      sendBtn.disabled = true;
-      addMessage('A pessoa desconectou. Clique em "Próximo" ou "Ligar".', 'system');
-    });
-  </script>
-</body>
-</html>
