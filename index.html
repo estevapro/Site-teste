@@ -47,9 +47,9 @@
         .info-parceiro span { font-size: 0.96rem; font-weight: 700; line-height: 1.2; }
         .info-parceiro small { font-size: 0.75rem; color: var(--azul-claro); }
         .acoes-topo { display: flex; gap: 8px; align-items: center; }
-        .btn-topo { padding: 8px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; border: none; cursor: pointer; color: #ffffff; display: flex; align-items: center; gap: 5px; transition: 0.2s; }
+        .btn-topo { padding: 8px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; border: none; cursor: pointer; color: #ffffff; display: flex; align-items: center; justify-content: center; gap: 5px; transition: 0.2s; min-height: 36px; }
         .btn-topo:disabled { opacity: 0.35; cursor: not-allowed; }
-        #btnLigar { background-color: var(--azul-principal); }
+        #btnLigar { background-color: var(--azul-principal); padding: 8px 11px; }
         #btnLigar.em-chamada { background-color: #ef4444; }
         #btnProximo { background-color: var(--bg-balao-outro); border: 1px solid var(--borda); }
         #btnDenunciar { background-color: transparent; color: #f87171; padding: 6px; }
@@ -114,7 +114,7 @@
             </div>
         </div>
         <div class="acoes-topo">
-            <button id="btnLigar" class="btn-topo" disabled>Ligar</button>
+            <button id="btnLigar" class="btn-topo" title="Ligar" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></button>
             <button id="btnProximo" class="btn-topo">Próximo</button>
             <button id="btnDenunciar" class="btn-topo" title="Denunciar" disabled>⚠️</button>
         </div>
@@ -125,16 +125,16 @@
     <div class="barra-inferior">
         <input type="file" id="inputFoto" accept="image/*" style="display: none;">
         <div class="caixa-input">
-            <button id="btnFoto" class="btn-midia" title="Enviar Foto" disabled>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-            </button>
-            <input type="text" id="inputMsg" placeholder="Mensagem" maxlength="500" disabled>
             <button id="btnAudio" class="btn-midia" title="Gravar Áudio" disabled>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
             </button>
+            <input type="text" id="inputMsg" placeholder="Mensagem" maxlength="500" disabled>
+            <button id="btnFoto" class="btn-midia" title="Enviar Foto" disabled>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            </button>
         </div>
         <button id="btnEnviar" title="Enviar" disabled>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
         </button>
     </div>
 
