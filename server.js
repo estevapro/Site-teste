@@ -30,15 +30,34 @@ io.on('connection', (socket) => {
       socket.partner = partner;
       partner.partner = socket;
 
-      socket.emit('matched', { initiator: true });
-      partner.emit('matched', { initiator: false });
+      socket.emit('matched');
+      partner.emit('matched');
     } else {
       waitingUser = socket;
       socket.emit('waiting');
     }
   });
 
-  // Sinalização WebRTC (Vídeo e Áudio real)
+  // Fluxo de chamada (Tocar, Aceitar, Recusar)
+  socket.on('call_request', () => {
+    if (socket.partner) {
+      socket.partner.emit('incoming_call');
+    }
+  });
+
+  socket.on('call_accepted', () => {
+    if (socket.partner) {
+      socket.partner.emit('call_accepted');
+    }
+  });
+
+  socket.on('call_rejected', () => {
+    if (socket.partner) {
+      socket.partner.emit('call_rejected');
+    }
+  });
+
+  // Sinalização WebRTC (Vídeo e Áudio)
   socket.on('webrtc_offer', (offer) => {
     if (socket.partner) socket.partner.emit('webrtc_offer', offer);
   });
@@ -51,18 +70,16 @@ io.on('connection', (socket) => {
     if (socket.partner) socket.partner.emit('webrtc_ice', candidate);
   });
 
-  socket.on('send_message', (msg) => {
-    if (socket.partner && msg.trim() !== '') {
-      socket.partner.emit('receive_message', msg);
+  // Encerra apenas a chamada de vídeo
+  socket.on('end_video_only', () => {
+    if (socket.partner) {
+      socket.partner.emit('partner_ended_video');
     }
   });
 
-  socket.on('disconnect_call', () => {
-    if (waitingUser && waitingUser.id === socket.id) waitingUser = null;
-    if (socket.partner) {
-      socket.partner.emit('partner_disconnected');
-      socket.partner.partner = null;
-      socket.partner = null;
+  socket.on('send_message', (msg) => {
+    if (socket.partner && msg.trim() !== '') {
+      socket.partner.emit('receive_message', msg);
     }
   });
 
