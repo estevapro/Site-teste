@@ -187,3 +187,274 @@
     @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
   </style>
 </head>
+<body>
+  <div class="app-container">
+    <header>
+      <div class="brand-wrapper">
+        <div class="logo-app-icon">
+          <svg viewBox="0 0 64 64" fill="none" xmlns="http://w3.org">
+            <path d="M32 10C19.3 10 9 19.4 9 31C9 36.2 11.1 41 14.5 44.7L11.5 53.5L21.2 50.1C24.5 51.3 28.2 52 32 52C44.7 52 55 42.6 55 31C55 19.4 44.7 10 32 10Z" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M27.5 26.5C26.2 27.8 25.5 29.3 25.5 31C25.5 32.7 26.2 34.2 27.5 35.5" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M23.5 22.5C21.1 24.8 19.8 27.8 19.8 31C19.8 34.2 21.1 37.2 23.5 39.5" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M19.5 18.5C16.1 21.8 14.2 26.2 14.2 31C14.2 35.8 16.1 40.2 19.5 43.5" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M36.5 26.5C37.8 27.8 38.5 29.3 38.5 31C38.5 32.7 37.8 34.2 36.5 35.5" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M40.5 22.5C42.9 24.8 44.2 27.8 44.2 31C44.2 34.2 42.9 37.2 40.5 39.5" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M44.5 18.5C47.9 21.8 49.8 26.2 49.8 31C49.8 35.8 47.9 40.2 44.5 43.5" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="title-area">
+          <h1>Eco<span>Chat</span></h1>
+          <span id="status">Desconectado</span>
+        </div>
+      </div>
+
+      <div class="cam-corner-box">
+        <div class="cam-preview" title="Câmera ao vivo">
+          <div class="cam-live-tag"><span class="rec-dot"></span>AO VIVO</div>
+          <svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>
+          <span class="cam-timer" id="cam-timer">00:00</span>
+        </div>
+
+        <button id="call-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M6.62 10.79a15.053 15.053 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.61 21 3 13.39 3 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/></svg>
+          <span id="call-btn-text">Ligar</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Tela de Câmera Real Cara a Cara -->
+    <div id="video-area">
+      <video id="remote-video" autoplay playsinline></video>
+      <video id="local-video" autoplay playsinline muted></video>
+    </div>
+
+    <div id="chat-box">
+      <div class="msg system">Clique em "Ligar" para abrir a câmera e conversar cara a cara, ou em "Iniciar" para chat de texto.</div>
+    </div>
+
+    <div id="controls">
+      <button id="next-btn">Iniciar</button>
+      <input type="text" id="msg-input" placeholder="Digite sua mensagem..." disabled autocomplete="off">
+      <button id="send-btn" disabled>Enviar</button>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    const chatBox = document.getElementById('chat-box');
+    const statusText = document.getElementById('status');
+    const nextBtn = document.getElementById('next-btn');
+    const callBtn = document.getElementById('call-btn');
+    const callBtnText = document.getElementById('call-btn-text');
+    const camTimer = document.getElementById('cam-timer');
+    const msgInput = document.getElementById('msg-input');
+    const sendBtn = document.getElementById('send-btn');
+    const videoArea = document.getElementById('video-area');
+    const localVideo = document.getElementById('local-video');
+    const remoteVideo = document.getElementById('remote-video');
+
+    let callTimer = null;
+    let seconds = 0;
+    let isConnected = false;
+    let localStream = null;
+    let peerConnection = null;
+
+    const rtcConfig = {
+      iceServers: [
+        { urls: 'stun:https://google.com' },
+        { urls: 'stun:https://google.com' }
+      ]
+    };
+
+    function formatTime(s) {
+      const min = String(Math.floor(s / 60)).padStart(2, '0');
+      const sec = String(s % 60).padStart(2, '0');
+      return `${min}:${sec}`;
+    }
+
+    function startTimer() {
+      clearInterval(callTimer);
+      seconds = 0;
+      camTimer.textContent = '00:00';
+      callTimer = setInterval(() => {
+        seconds++;
+        camTimer.textContent = formatTime(seconds);
+      }, 1000);
+    }
+
+    function stopMediaAndRTC() {
+      if (peerConnection) {
+        peerConnection.close();
+        peerConnection = null;
+      }
+      if (localStream) {
+        localStream.getTracks().forEach(track => track.stop());
+        localStream = null;
+      }
+      localVideo.srcObject = null;
+      remoteVideo.srcObject = null;
+      videoArea.classList.remove('active');
+    }
+
+    function resetCallUI() {
+      clearInterval(callTimer);
+      isConnected = false;
+      callBtn.classList.remove('in-call');
+      callBtnText.textContent = 'Ligar';
+      camTimer.textContent = '00:00';
+      stopMediaAndRTC();
+    }
+
+    function addMessage(text, type) {
+      const div = document.createElement('div');
+      div.classList.add('msg', type);
+      div.textContent = text;
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    async function startCamera() {
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        localVideo.srcObject = localStream;
+        videoArea.classList.add('active');
+        return true;
+      } catch (err) {
+        addMessage('Permita o acesso à câmera e microfone no navegador para a ligação de vídeo.', 'system');
+        return false;
+      }
+    }
+
+    function createPeerConnection() {
+      peerConnection = new RTCPeerConnection(rtcConfig);
+
+      if (localStream) {
+        localStream.getTracks().forEach(track => peerConnection.addTrack(track, localStream));
+      }
+
+      peerConnection.ontrack = (event) => {
+        remoteVideo.srcObject = event.streams[0];
+      };
+
+      peerConnection.onicecandidate = (event) => {
+        if (event.candidate) {
+          socket.emit('webrtc_ice', event.candidate);
+        }
+      };
+    }
+
+    callBtn.addEventListener('click', async () => {
+      if (isConnected) {
+        resetCallUI();
+        socket.emit('disconnect_call');
+        statusText.textContent = 'Chamada encerrada';
+        msgInput.disabled = true;
+        sendBtn.disabled = true;
+        addMessage('Você encerrou a ligação.', 'system');
+        return;
+      }
+
+      const camOk = await startCamera();
+      if (!camOk) return;
+
+      isConnected = true;
+      callBtn.classList.add('in-call');
+      callBtnText.textContent = 'Desligar';
+      nextBtn.textContent = 'Próximo';
+      chatBox.innerHTML = '';
+      socket.emit('find_partner');
+    });
+
+    nextBtn.addEventListener('click', () => {
+      if (peerConnection) {
+        peerConnection.close();
+        peerConnection = null;
+      }
+      remoteVideo.srcObject = null;
+      isConnected = true;
+      callBtn.classList.add('in-call');
+      callBtnText.textContent = 'Desligar';
+      chatBox.innerHTML = '';
+      nextBtn.textContent = 'Próximo';
+      socket.emit('find_partner');
+    });
+
+    function sendMessage() {
+      const text = msgInput.value;
+      if (text.trim() === '') return;
+      addMessage(text, 'me');
+      socket.emit('send_message', text);
+      msgInput.value = '';
+    }
+
+    sendBtn.addEventListener('click', sendMessage);
+    msgInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') sendMessage();
+    });
+
+    socket.on('waiting', () => {
+      statusText.textContent = 'Chamando...';
+      msgInput.disabled = true;
+      sendBtn.disabled = true;
+      addMessage('Câmera ligada! Aguardando outra pessoa entrar...', 'system');
+    });
+
+    socket.on('matched', async ({ initiator }) => {
+      chatBox.innerHTML = '';
+      statusText.textContent = 'Ao vivo • Conectado';
+      startTimer();
+      msgInput.disabled = false;
+      sendBtn.disabled = false;
+      addMessage('Conectado ao vivo! Vocês já podem se ver e conversar.', 'system');
+
+      if (!localStream) {
+        await startCamera();
+      }
+
+      createPeerConnection();
+
+      if (initiator) {
+        const offer = await peerConnection.createOffer();
+        await peerConnection.setLocalDescription(offer);
+        socket.emit('webrtc_offer', offer);
+      }
+    });
+
+    socket.on('webrtc_offer', async (offer) => {
+      if (!localStream) await startCamera();
+      if (!peerConnection) createPeerConnection();
+      await peerConnection.setRemoteDescription(new RTCSessionDescription(offer));
+      const answer = await peerConnection.createAnswer();
+      await peerConnection.setLocalDescription(answer);
+      socket.emit('webrtc_answer', answer);
+    });
+
+    socket.on('webrtc_answer', async (answer) => {
+      if (peerConnection) {
+        await peerConnection.setRemoteDescription(new RTCSessionDescription(answer));
+      }
+    });
+
+    socket.on('webrtc_ice', async (candidate) => {
+      if (peerConnection) {
+        try {
+          await peerConnection.addIceCandidate(new RTCIceCandidate(candidate));
+        } catch (e) {}
+      }
+    });
+
+    socket.on('receive_message', (msg) => {
+      addMessage(msg, 'stranger');
+    });
+
+    socket.on('partner_disconnected', () => {
+      resetCallUI();
+      statusText.textContent = 'Desconectado';
+      msgInput.disabled = true;
+      sendBtn.disabled = true;
+      addMessage('A pessoa desconectou. Clique em "Ligar" para buscar outra.', 'system');
+    });
+  </script>
+</body>
+</html>
