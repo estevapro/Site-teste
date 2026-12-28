@@ -38,7 +38,6 @@ io.on('connection', (socket) => {
     }
   });
 
-  // Fluxo de chamada (Tocar, Aceitar, Recusar)
   socket.on('call_request', () => {
     if (socket.partner) {
       socket.partner.emit('incoming_call');
@@ -57,7 +56,6 @@ io.on('connection', (socket) => {
     }
   });
 
-  // Sinalização WebRTC (Vídeo e Áudio)
   socket.on('webrtc_offer', (offer) => {
     if (socket.partner) socket.partner.emit('webrtc_offer', offer);
   });
@@ -70,7 +68,6 @@ io.on('connection', (socket) => {
     if (socket.partner) socket.partner.emit('webrtc_ice', candidate);
   });
 
-  // Encerra apenas a chamada de vídeo
   socket.on('end_video_only', () => {
     if (socket.partner) {
       socket.partner.emit('partner_ended_video');
