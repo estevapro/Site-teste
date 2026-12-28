@@ -20,7 +20,6 @@
       justify-content: center;
     }
 
-    /* Container principal que encaixa 100% no celular e centraliza perfeitamente no PC */
     .app-container {
       width: 100%;
       max-width: 900px;
@@ -33,7 +32,6 @@
       border-right: 1px solid #1f2937;
     }
 
-    /* Cabeçalho */
     header {
       background-color: #111827;
       padding: 10px 14px;
@@ -87,7 +85,6 @@
       text-overflow: ellipsis;
     }
 
-    /* Mini-visor de câmera ao vivo no canto direito do topo */
     .cam-corner-box {
       display: flex;
       align-items: center;
@@ -140,10 +137,8 @@
       cursor: pointer;
       transition: 0.2s;
     }
-    #call-btn.counting { background-color: #f59e0b; color: #090d16; }
     #call-btn.in-call { background-color: #ef4444; color: #ffffff; }
 
-    /* Área principal do chat */
     #chat-box {
       flex: 1;
       padding: 16px;
@@ -157,7 +152,6 @@
     .stranger { align-self: flex-start; background-color: #1e293b; color: #f8fafc; border-bottom-left-radius: 2px; }
     .system { align-self: center; background: none; color: #94a3b8; font-size: 0.85rem; font-style: italic; text-align: center; }
 
-    /* Barra inferior fixa sem sobras */
     #controls {
       background-color: #111827;
       padding: 10px 12px;
@@ -223,7 +217,7 @@
     </header>
 
     <div id="chat-box">
-      <div class="msg system">Clique em "Iniciar" ou no botão de ligar no topo para conversar.</div>
+      <div class="msg system">Clique em "Iniciar" ou em "Ligar" no topo para conversar agora.</div>
     </div>
 
     <div id="controls">
@@ -245,11 +239,9 @@
     const msgInput = document.getElementById('msg-input');
     const sendBtn = document.getElementById('send-btn');
 
-    let countdown = null;
     let callTimer = null;
     let seconds = 0;
     let isConnected = false;
-    let isCounting = false;
 
     function formatTime(s) {
       const min = String(Math.floor(s / 60)).padStart(2, '0');
@@ -268,11 +260,9 @@
     }
 
     function resetCallUI() {
-      clearInterval(countdown);
       clearInterval(callTimer);
-      isCounting = false;
       isConnected = false;
-      callBtn.classList.remove('counting', 'in-call');
+      callBtn.classList.remove('in-call');
       callBtnText.textContent = 'Ligar';
       camTimer.textContent = '00:00';
     }
@@ -285,8 +275,9 @@
       chatBox.scrollTop = chatBox.scrollHeight;
     }
 
+    // Conexão instantânea ao clicar em Ligar (sem contagem regressiva)
     callBtn.addEventListener('click', () => {
-      if (isConnected || isCounting) {
+      if (isConnected) {
         resetCallUI();
         socket.emit('disconnect_call');
         statusText.textContent = 'Chamada encerrada';
@@ -296,32 +287,17 @@
         return;
       }
 
-      isCounting = true;
-      let count = 3;
-      callBtn.classList.add('counting');
-      callBtnText.textContent = `${count}s...`;
-      statusText.textContent = `Ligando em ${count}...`;
-
-      countdown = setInterval(() => {
-        count--;
-        if (count > 0) {
-          callBtnText.textContent = `${count}s...`;
-          statusText.textContent = `Ligando em ${count}...`;
-        } else {
-          clearInterval(countdown);
-          isCounting = false;
-          callBtn.classList.remove('counting');
-          callBtn.classList.add('in-call');
-          callBtnText.textContent = 'Desligar';
-          nextBtn.textContent = 'Próximo';
-          chatBox.innerHTML = '';
-          socket.emit('find_partner');
-        }
-      }, 1000);
+      isConnected = true;
+      callBtn.classList.add('in-call');
+      callBtnText.textContent = 'Desligar';
+      nextBtn.textContent = 'Próximo';
+      chatBox.innerHTML = '';
+      socket.emit('find_partner');
     });
 
     nextBtn.addEventListener('click', () => {
       resetCallUI();
+      isConnected = true;
       callBtn.classList.add('in-call');
       callBtnText.textContent = 'Desligar';
       chatBox.innerHTML = '';
