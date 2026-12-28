@@ -30,12 +30,25 @@ io.on('connection', (socket) => {
       socket.partner = partner;
       partner.partner = socket;
 
-      socket.emit('matched');
-      partner.emit('matched');
+      socket.emit('matched', { initiator: true });
+      partner.emit('matched', { initiator: false });
     } else {
       waitingUser = socket;
       socket.emit('waiting');
     }
+  });
+
+  // Sinalização WebRTC (Vídeo e Áudio real)
+  socket.on('webrtc_offer', (offer) => {
+    if (socket.partner) socket.partner.emit('webrtc_offer', offer);
+  });
+
+  socket.on('webrtc_answer', (answer) => {
+    if (socket.partner) socket.partner.emit('webrtc_answer', answer);
+  });
+
+  socket.on('webrtc_ice', (candidate) => {
+    if (socket.partner) socket.partner.emit('webrtc_ice', candidate);
   });
 
   socket.on('send_message', (msg) => {
@@ -45,9 +58,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('disconnect_call', () => {
-    if (waitingUser && waitingUser.id === socket.id) {
-      waitingUser = null;
-    }
+    if (waitingUser && waitingUser.id === socket.id) waitingUser = null;
     if (socket.partner) {
       socket.partner.emit('partner_disconnected');
       socket.partner.partner = null;
@@ -56,9 +67,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('disconnect', () => {
-    if (waitingUser && waitingUser.id === socket.id) {
-      waitingUser = null;
-    }
+    if (waitingUser && waitingUser.id === socket.id) waitingUser = null;
     if (socket.partner) {
       socket.partner.emit('partner_disconnected');
       socket.partner.partner = null;
