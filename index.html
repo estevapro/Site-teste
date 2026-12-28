@@ -9,7 +9,7 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
     html, body { width: 100%; height: 100%; height: 100dvh; background-color: #000000; color: #f5f5f5; overflow: hidden; display: flex; justify-content: center; }
-    .app-container { width: 100%; max-width: 900px; height: 100%; height: 100dvh; background-color: #050505; display: flex; flex-direction: column; border-left: 1px solid #18181b; border-right: 1px solid #18181b; }
+    .app-container { width: 100%; max-width: 900px; height: 100%; height: 100dvh; background-color: #050505; display: flex; flex-direction: column; border-left: 1px solid #18181b; border-right: 1px solid #18181b; position: relative; }
     header { background-color: #0a0a0a; padding: 10px 14px; border-bottom: 1px solid #18181b; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-shrink: 0; }
     .brand-wrapper { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .logo-app-icon { width: 38px; height: 38px; background: linear-gradient(145deg, #121214 0%, #050505 100%); border: 1px solid #27272a; border-radius: 10px; display: flex; justify-content: center; align-items: center; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.8); flex-shrink: 0; }
@@ -24,8 +24,28 @@
     .rec-dot { width: 5px; height: 5px; background: #ef4444; border-radius: 50%; animation: blink 1s infinite; }
     .cam-timer { font-size: 0.6rem; color: #a1a1aa; font-weight: bold; margin-top: 1px; }
     #call-btn { background-color: #25d366; color: #000000; border: none; border-radius: 20px; padding: 8px 12px; font-size: 0.82rem; font-weight: bold; display: flex; align-items: center; gap: 5px; cursor: pointer; }
+    #call-btn.calling { background-color: #eab308; color: #000000; }
     #call-btn.in-call { background-color: #ef4444; color: #ffffff; }
     #call-btn:disabled { background-color: #18181b; color: #52525b; cursor: not-allowed; }
+
+    /* Banner de Chamada Recebida (quando a outra pessoa liga para você) */
+    #incoming-call-bar {
+      display: none;
+      background-color: #121214;
+      border-bottom: 1px solid #27272a;
+      padding: 12px 16px;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+      animation: pulseBg 1.5s infinite;
+    }
+    #incoming-call-bar.active { display: flex; }
+    .incoming-info { display: flex; align-items: center; gap: 10px; font-size: 0.9rem; font-weight: 600; color: #ffffff; }
+    .incoming-actions { display: flex; gap: 8px; }
+    .btn-accept { background-color: #25d366; color: #000000; border: none; padding: 8px 14px; border-radius: 20px; font-weight: bold; font-size: 0.82rem; cursor: pointer; }
+    .btn-reject { background-color: #ef4444; color: #ffffff; border: none; padding: 8px 14px; border-radius: 20px; font-weight: bold; font-size: 0.82rem; cursor: pointer; }
+
     #video-area { display: none; position: relative; width: 100%; height: 45%; min-height: 210px; background-color: #000000; border-bottom: 1px solid #18181b; flex-shrink: 0; }
     #video-area.active { display: block; }
     #remote-video { width: 100%; height: 100%; object-fit: cover; background: #050505; }
@@ -51,6 +71,7 @@
       #controls { padding: 8px 10px; gap: 6px; }
     }
     @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+    @keyframes pulseBg { 0%, 100% { background-color: #121214; } 50% { background-color: #1c1c21; } }
   </style>
 </head>
 <body>
@@ -88,6 +109,17 @@
       </div>
     </header>
 
+    <!-- Barra de Chamada Recebida -->
+    <div id="incoming-call-bar">
+      <div class="incoming-info">
+        <span>📹 A pessoa está te ligando por vídeo...</span>
+      </div>
+      <div class="incoming-actions">
+        <button class="btn-accept" id="accept-call-btn">Atender</button>
+        <button class="btn-reject" id="reject-call-btn">Recusar</button>
+      </div>
+    </div>
+
     <div id="video-area">
       <video id="remote-video" autoplay playsinline></video>
       <video id="local-video" autoplay playsinline muted></video>
@@ -118,11 +150,15 @@
     const videoArea = document.getElementById('video-area');
     const localVideo = document.getElementById('local-video');
     const remoteVideo = document.getElementById('remote-video');
+    const incomingCallBar = document.getElementById('incoming-call-bar');
+    const acceptCallBtn = document.getElementById('accept-call-btn');
+    const rejectCallBtn = document.getElementById('reject-call-btn');
 
     let callTimer = null;
     let seconds = 0;
     let isChatConnected = false;
     let isVideoActive = false;
+    let isCallingOut = false;
     let localStream = null;
     let peerConnection = null;
 
@@ -152,7 +188,9 @@
     function stopVideoOnly() {
       clearInterval(callTimer);
       isVideoActive = false;
-      callBtn.classList.remove('in-call');
+      isCallingOut = false;
+      incomingCallBar.classList.remove('active');
+      callBtn.classList.remove('in-call', 'calling');
       callBtnText.textContent = 'Ligar';
       camTimer.textContent = '00:00';
 
@@ -195,15 +233,12 @@
 
     function createPeerConnection() {
       peerConnection = new RTCPeerConnection(rtcConfig);
-
       if (localStream) {
         localStream.getTracks().forEach(track => peerConnection.addTrack(track, localStream));
       }
-
       peerConnection.ontrack = (event) => {
         remoteVideo.srcObject = event.streams[0];
       };
-
       peerConnection.onicecandidate = (event) => {
         if (event.candidate) {
           socket.emit('webrtc_ice', event.candidate);
@@ -220,30 +255,81 @@
       socket.emit('find_partner');
     });
 
-    callBtn.addEventListener('click', async () => {
+    // Botão Ligar envia solicitação de chamada para a outra pessoa
+    callBtn.addEventListener('click', () => {
       if (!isChatConnected) return;
 
-      if (isVideoActive) {
+      if (isVideoActive || isCallingOut) {
         stopVideoOnly();
         socket.emit('end_video_only');
-        addMessage('Você encerrou a chamada de vídeo. O chat de texto continua ativo.', 'system');
+        addMessage('Você encerrou a chamada.', 'system');
         return;
       }
 
-      const camOk = await startCamera();
-      if (!camOk) return;
+      isCallingOut = true;
+      callBtn.classList.add('calling');
+      callBtnText.textContent = 'Chamando...';
+      statusText.textContent = 'Chamando por vídeo...';
+      addMessage('Chamando a outra pessoa para vídeo...', 'system');
+      socket.emit('call_request');
+    });
 
+    // Quando a outra pessoa te liga, aparece a barra para atender ou recusar
+    socket.on('incoming_call', () => {
+      if (!isChatConnected) return;
+      incomingCallBar.classList.add('active');
+      statusText.textContent = 'Recebendo chamada...';
+      addMessage('A outra pessoa está te ligando!', 'system');
+    });
+
+    acceptCallBtn.addEventListener('click', async () => {
+      incomingCallBar.classList.remove('active');
+      const camOk = await startCamera();
+      if (!camOk) {
+        socket.emit('call_rejected');
+        return;
+      }
       isVideoActive = true;
       callBtn.classList.add('in-call');
       callBtnText.textContent = 'Desligar';
       statusText.textContent = 'Ao vivo • Vídeo e Texto';
       startTimer();
-      addMessage('Você iniciou a chamada de vídeo.', 'system');
+      addMessage('Você atendeu a chamada de vídeo.', 'system');
+      socket.emit('call_accepted');
+    });
+
+    rejectCallBtn.addEventListener('click', () => {
+      incomingCallBar.classList.remove('active');
+      statusText.textContent = 'Conectado (Chat de texto)';
+      addMessage('Você recusou a chamada de vídeo.', 'system');
+      socket.emit('call_rejected');
+    });
+
+    // Quando a outra pessoa aceita a sua chamada, inicia o vídeo
+    socket.on('call_accepted', async () => {
+      isCallingOut = false;
+      callBtn.classList.remove('calling');
+      const camOk = await startCamera();
+      if (!camOk) {
+        socket.emit('end_video_only');
+        return;
+      }
+      isVideoActive = true;
+      callBtn.classList.add('in-call');
+      callBtnText.textContent = 'Desligar';
+      statusText.textContent = 'Ao vivo • Vídeo e Texto';
+      startTimer();
+      addMessage('Chamada aceita! Conectando vídeo...', 'system');
 
       createPeerConnection();
       const offer = await peerConnection.createOffer();
       await peerConnection.setLocalDescription(offer);
       socket.emit('webrtc_offer', offer);
+    });
+
+    socket.on('call_rejected', () => {
+      stopVideoOnly();
+      addMessage('A outra pessoa recusou a chamada de vídeo.', 'system');
     });
 
     function sendMessage() {
@@ -276,21 +362,10 @@
       msgInput.disabled = false;
       sendBtn.disabled = false;
       msgInput.focus();
-      addMessage('Chat conectado! Vocês podem conversar por texto ou clicar em "Ligar" no topo para vídeo.', 'system');
+      addMessage('Chat conectado! Clique em "Ligar" no topo quando quiser chamar por vídeo.', 'system');
     });
 
     socket.on('webrtc_offer', async (offer) => {
-      if (!localStream) {
-        const camOk = await startCamera();
-        if (!camOk) return;
-      }
-      isVideoActive = true;
-      callBtn.classList.add('in-call');
-      callBtnText.textContent = 'Desligar';
-      statusText.textContent = 'Ao vivo • Vídeo e Texto';
-      startTimer();
-      addMessage('A outra pessoa iniciou a chamada de vídeo!', 'system');
-
       if (!peerConnection) createPeerConnection();
       await peerConnection.setRemoteDescription(new RTCSessionDescription(offer));
       const answer = await peerConnection.createAnswer();
