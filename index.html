@@ -3,325 +3,128 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>EcoChat - Chamada ao Vivo</title>
+  <title>EcoChat - Chat Anônimo</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
-    body { background-color: #0b141a; color: #e9edef; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+    body { background-color: #0d1117; color: #e6edf3; display: flex; flex-direction: column; height: 100vh; }
 
-    /* Topo estilo chamada */
+    /* Cabeçalho com o quadro de câmera no canto superior direito */
     header {
-      background-color: #111b21;
-      padding: 12px 18px;
+      background-color: #161b22;
+      padding: 10px 16px;
+      border-bottom: 1px solid #30363d;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      border-bottom: 1px solid #202c33;
-      z-index: 10;
+      gap: 10px;
     }
-    .brand { display: flex; align-items: center; gap: 8px; }
-    .brand h1 { color: #25d366; font-size: 1.25rem; font-weight: 700; }
-    .live-badge {
-      background: rgba(37, 211, 102, 0.15);
-      color: #25d366;
-      padding: 4px 10px;
-      border-radius: 20px;
-      font-size: 0.78rem;
-      font-weight: 600;
+    .title-area h1 { color: #2ea043; font-size: 1.35rem; }
+    #status { font-size: 0.82rem; color: #8b949e; display: block; margin-top: 2px; }
+
+    /* Mini-visor de câmera ao vivo no canto direito do topo */
+    .cam-corner-box {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 10px;
+      background-color: #0d1117;
+      border: 1px solid #30363d;
+      padding: 6px 10px;
+      border-radius: 10px;
     }
-    .dot { width: 8px; height: 8px; background: #25d366; border-radius: 50%; animation: pulse 1.2s infinite; }
-
-    /* Área principal: Vídeo/Câmera + Chat */
-    .main-container {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
+    .cam-preview {
+      width: 56px;
+      height: 40px;
+      background: linear-gradient(135deg, #1f2937, #111827);
+      border: 1px solid #2ea043;
+      border-radius: 6px;
       position: relative;
-    }
-
-    /* Quadro de Câmera em Tempo Real */
-    .video-stage {
-      position: relative;
-      width: 100%;
-      height: 48%;
-      min-height: 230px;
-      background: radial-gradient(circle at center, #1c2c35 0%, #090e11 100%);
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      border-bottom: 1px solid #202c33;
-      overflow: hidden;
-    }
-
-    /* Tela do parceiro (câmera principal) */
-    .remote-feed {
-      width: 100%;
-      height: 100%;
       display: flex;
       flex-direction: column;
       justify-content: center;
       align-items: center;
-      text-align: center;
-      position: relative;
-    }
-    .camera-overlay-top {
-      position: absolute;
-      top: 12px;
-      left: 14px;
-      background: rgba(0, 0, 0, 0.55);
-      backdrop-filter: blur(4px);
-      padding: 5px 10px;
-      border-radius: 8px;
-      font-size: 0.8rem;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .rec-dot { width: 8px; height: 8px; background: #ef4444; border-radius: 50%; animation: pulse 1s infinite; }
-
-    .avatar-ring {
-      width: 86px;
-      height: 86px;
-      border-radius: 50%;
-      background: #202c33;
-      border: 2px solid #25d366;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      margin-bottom: 10px;
-      position: relative;
-    }
-    .avatar-ring svg { width: 42px; height: 42px; fill: #aebac1; }
-    .call-timer { font-size: 1.05rem; font-weight: 600; color: #e9edef; letter-spacing: 0.5px; }
-    .call-subtext { font-size: 0.82rem; color: #8696a0; margin-top: 4px; }
-
-    /* Ondas de áudio animadas durante ligação */
-    .sound-wave {
-      display: none;
-      align-items: center;
-      gap: 4px;
-      height: 22px;
-      margin-top: 10px;
-    }
-    .sound-wave.active { display: flex; }
-    .sound-wave span {
-      width: 4px;
-      height: 8px;
-      background: #25d366;
-      border-radius: 4px;
-      animation: wave 0.9s infinite ease-in-out;
-    }
-    .sound-wave span:nth-child(2) { animation-delay: 0.15s; }
-    .sound-wave span:nth-child(3) { animation-delay: 0.3s; }
-    .sound-wave span:nth-child(4) { animation-delay: 0.45s; }
-    .sound-wave span:nth-child(5) { animation-delay: 0.6s; }
-
-    /* Câmera própria (Picture-in-Picture no canto) */
-    .local-pip {
-      position: absolute;
-      bottom: 12px;
-      right: 12px;
-      width: 96px;
-      height: 128px;
-      background: #182229;
-      border: 2px solid #2a3942;
-      border-radius: 12px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      box-shadow: 0 6px 16px rgba(0,0,0,0.6);
       overflow: hidden;
     }
-    .local-pip svg { width: 28px; height: 28px; fill: #8696a0; margin-bottom: 4px; }
-    .local-pip span { font-size: 0.7rem; color: #aebac1; }
-
-    /* Controles flutuantes de chamada (Estilo WhatsApp) */
-    .call-actions {
+    .cam-preview svg { width: 20px; height: 20px; fill: #e6edf3; }
+    .cam-live-tag {
       position: absolute;
-      bottom: 12px;
-      left: 50%;
-      transform: translateX(-50%);
+      top: 3px;
+      left: 4px;
       display: flex;
       align-items: center;
-      gap: 14px;
-      background: rgba(17, 27, 33, 0.85);
-      backdrop-filter: blur(6px);
-      padding: 8px 16px;
-      border-radius: 30px;
-      border: 1px solid #2a3942;
+      gap: 3px;
+      font-size: 0.55rem;
+      font-weight: bold;
+      color: #ef4444;
     }
-    .icon-btn {
-      width: 42px;
-      height: 42px;
-      border-radius: 50%;
-      border: none;
-      background: #2a3942;
-      color: #e9edef;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      cursor: pointer;
-      transition: 0.2s;
-    }
-    .icon-btn:hover { background: #374852; }
-    .icon-btn.muted { background: #ef4444; color: white; }
+    .rec-dot { width: 5px; height: 5px; background: #ef4444; border-radius: 50%; animation: blink 1s infinite; }
+    .cam-timer { font-size: 0.62rem; color: #2ea043; font-weight: bold; margin-top: 1px; }
 
-    /* Botão principal de ligar estilo WhatsApp com contagem */
+    /* Botão compacto estilo WhatsApp */
     #call-btn {
-      height: 46px;
-      padding: 0 20px;
-      border-radius: 25px;
-      border: none;
       background-color: #25d366;
       color: #0b141a;
-      font-weight: 700;
-      font-size: 0.95rem;
+      border: none;
+      border-radius: 20px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      font-weight: bold;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       cursor: pointer;
-      box-shadow: 0 4px 12px rgba(37, 211, 102, 0.35);
       transition: 0.2s;
     }
-    #call-btn.in-call {
-      background-color: #ef4444;
-      color: #ffffff;
-      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.35);
-    }
-    #call-btn.counting {
-      background-color: #f59e0b;
-      color: #0b141a;
-    }
+    #call-btn.counting { background-color: #d29922; color: #0d1117; }
+    #call-btn.in-call { background-color: #da3633; color: #ffffff; }
 
-    /* Área de mensagens abaixo da câmera */
-    #chat-box {
-      flex: 1;
-      padding: 14px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      background-color: #0b141a;
-    }
-    .msg { max-width: 78%; padding: 9px 13px; border-radius: 10px; font-size: 0.92rem; line-height: 1.35; word-wrap: break-word; }
-    .me { align-self: flex-end; background-color: #005c4b; color: #e9edef; border-top-right-radius: 2px; }
-    .stranger { align-self: flex-start; background-color: #202c33; color: #e9edef; border-top-left-radius: 2px; }
-    .system { align-self: center; background: #182229; color: #8696a0; font-size: 0.8rem; padding: 5px 12px; border-radius: 12px; }
+    /* Área principal do chat igual antes */
+    #chat-box { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .msg { max-width: 75%; padding: 10px 14px; border-radius: 12px; font-size: 0.95rem; line-height: 1.4; word-wrap: break-word; }
+    .me { align-self: flex-end; background-color: #238636; color: #ffffff; border-bottom-right-radius: 2px; }
+    .stranger { align-self: flex-start; background-color: #21262d; color: #e6edf3; border-bottom-left-radius: 2px; }
+    .system { align-self: center; background: none; color: #8b949e; font-size: 0.85rem; font-style: italic; }
 
-    /* Barra de digitar */
-    #controls {
-      background-color: #111b21;
-      padding: 10px 12px;
-      display: flex;
-      gap: 8px;
-      border-top: 1px solid #202c33;
-    }
-    #msg-input {
-      flex: 1;
-      padding: 10px 15px;
-      border-radius: 22px;
-      border: none;
-      background-color: #2a3942;
-      color: #e9edef;
-      outline: none;
-      font-size: 0.95rem;
-    }
+    /* Barra inferior igual antes */
+    #controls { background-color: #161b22; padding: 12px; border-top: 1px solid #30363d; display: flex; gap: 8px; }
+    #next-btn { background-color: #da3633; color: white; padding: 10px 16px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
+    #msg-input { flex: 1; padding: 10px 14px; border-radius: 8px; border: 1px solid #30363d; background-color: #0d1117; color: white; outline: none; }
     #msg-input:disabled { opacity: 0.5; }
-    #send-btn {
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      border: none;
-      background-color: #25d366;
-      color: #0b141a;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      cursor: pointer;
-    }
-    #send-btn:disabled { background-color: #202c33; color: #8696a0; cursor: not-allowed; }
+    #send-btn { background-color: #2ea043; color: white; padding: 10px 16px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
+    #send-btn:disabled { background-color: #21262d; color: #8b949e; cursor: not-allowed; }
 
-    @keyframes pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.4; transform: scale(0.85); }
-    }
-    @keyframes wave {
-      0%, 100% { height: 6px; }
-      50% { height: 22px; }
-    }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
   </style>
 </head>
 <body>
   <header>
-    <div class="brand">
-      <h1>EcoChat</h1>
+    <div class="title-area">
+      <h1>EcoChat 🌿</h1>
+      <span id="status">Desconectado</span>
     </div>
-    <div class="live-badge">
-      <span class="dot"></span>
-      <span id="status">Pronto para ligar</span>
+
+    <!-- Quadro de câmera ao vivo + botão estilo WhatsApp no canto direito do topo -->
+    <div class="cam-corner-box">
+      <div class="cam-preview" title="Câmera ao vivo">
+        <div class="cam-live-tag"><span class="rec-dot"></span>AO VIVO</div>
+        <svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>
+        <span class="cam-timer" id="cam-timer">00:00</span>
+      </div>
+
+      <button id="call-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6.62 10.79a15.053 15.053 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.61 21 3 13.39 3 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/></svg>
+        <span id="call-btn-text">Ligar</span>
+      </button>
     </div>
   </header>
 
-  <div class="main-container">
-    <!-- Quadro de Câmera em Tempo Real -->
-    <div class="video-stage">
-      <div class="camera-overlay-top">
-        <span class="rec-dot"></span>
-        <span id="cam-label">CÂMERA AO VIVO • HD</span>
-      </div>
+  <div id="chat-box">
+    <div class="msg system">Clique em "Iniciar" ou no botão de ligar no topo para conversar.</div>
+  </div>
 
-      <div class="remote-feed">
-        <div class="avatar-ring">
-          <!-- Ícone de Câmera de Vídeo -->
-          <svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>
-        </div>
-        <div class="call-timer" id="call-timer">00:00</div>
-        <div class="call-subtext" id="call-subtext">Toque no botão verde para iniciar chamada</div>
-        <div class="sound-wave" id="sound-wave">
-          <span></span><span></span><span></span><span></span><span></span>
-        </div>
-      </div>
-
-      <!-- Câmera flutuante no canto (Você) -->
-      <div class="local-pip">
-        <svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>
-        <span id="local-cam-text">Sua Câmera</span>
-      </div>
-
-      <!-- Controles da ligação -->
-      <div class="call-actions">
-        <button class="icon-btn" id="mic-btn" title="Mutar Microfone">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15c-.08-.49-.49-.85-.98-.85-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08c3.02-.43 5.42-2.78 5.91-5.78.1-.6-.39-1.14-1-1.14z"/></svg>
-        </button>
-
-        <button id="call-btn">
-          <!-- Ícone de telefone estilo WhatsApp -->
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6.62 10.79a15.053 15.053 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.61 21 3 13.39 3 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/></svg>
-          <span id="call-btn-text">Ligar</span>
-        </button>
-
-        <button class="icon-btn" id="cam-btn" title="Alternar Câmera">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>
-        </button>
-      </div>
-    </div>
-
-    <!-- Área de mensagens abaixo da câmera -->
-    <div id="chat-box">
-      <div class="msg system">Toque em "Ligar" para iniciar a contagem e conectar ao vivo.</div>
-    </div>
-
-    <!-- Barra de digitar -->
-    <div id="controls">
-      <input type="text" id="msg-input" placeholder="Digite sua mensagem na chamada..." disabled autocomplete="off">
-      <button id="send-btn" disabled>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
-      </button>
-    </div>
+  <div id="controls">
+    <button id="next-btn">Iniciar</button>
+    <input type="text" id="msg-input" placeholder="Digite sua mensagem..." disabled autocomplete="off">
+    <button id="send-btn" disabled>Enviar</button>
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
@@ -329,43 +132,43 @@
     const socket = io();
     const chatBox = document.getElementById('chat-box');
     const statusText = document.getElementById('status');
+    const nextBtn = document.getElementById('next-btn');
     const callBtn = document.getElementById('call-btn');
     const callBtnText = document.getElementById('call-btn-text');
-    const callTimer = document.getElementById('call-timer');
-    const callSubtext = document.getElementById('call-subtext');
-    const soundWave = document.getElementById('sound-wave');
+    const camTimer = document.getElementById('cam-timer');
     const msgInput = document.getElementById('msg-input');
     const sendBtn = document.getElementById('send-btn');
-    const micBtn = document.getElementById('mic-btn');
-    const camBtn = document.getElementById('cam-btn');
-    const localCamText = document.getElementById('local-cam-text');
 
-    let countdownInterval = null;
-    let durationInterval = null;
-    let secondsElapsed = 0;
-    let isInCall = false;
+    let countdown = null;
+    let callTimer = null;
+    let seconds = 0;
+    let isConnected = false;
     let isCounting = false;
 
-    function formatTime(sec) {
-      const m = String(Math.floor(sec / 60)).padStart(2, '0');
-      const s = String(sec % 60).padStart(2, '0');
-      return `${m}:${s}`;
+    function formatTime(s) {
+      const min = String(Math.floor(s / 60)).padStart(2, '0');
+      const sec = String(s % 60).padStart(2, '0');
+      return `${min}:${sec}`;
     }
 
-    function startCallDuration() {
-      clearInterval(durationInterval);
-      secondsElapsed = 0;
-      callTimer.textContent = '00:00';
-      durationInterval = setInterval(() => {
-        secondsElapsed++;
-        callTimer.textContent = formatTime(secondsElapsed);
+    function startTimer() {
+      clearInterval(callTimer);
+      seconds = 0;
+      camTimer.textContent = '00:00';
+      callTimer = setInterval(() => {
+        seconds++;
+        camTimer.textContent = formatTime(seconds);
       }, 1000);
     }
 
-    function stopTimers() {
-      clearInterval(countdownInterval);
-      clearInterval(durationInterval);
+    function resetCallUI() {
+      clearInterval(countdown);
+      clearInterval(callTimer);
       isCounting = false;
+      isConnected = false;
+      callBtn.classList.remove('counting', 'in-call');
+      callBtnText.textContent = 'Ligar';
+      camTimer.textContent = '00:00';
     }
 
     function addMessage(text, type) {
@@ -376,55 +179,49 @@
       chatBox.scrollTop = chatBox.scrollHeight;
     }
 
-    // Botão de ligar com contagem regressiva estilo WhatsApp
+    // Botão de ligar no topo com contagem regressiva
     callBtn.addEventListener('click', () => {
-      if (isInCall || isCounting) {
-        stopTimers();
-        isInCall = false;
-        socket.emit('disconnect_partner');
-        callBtn.classList.remove('in-call', 'counting');
-        callBtnText.textContent = 'Ligar';
+      if (isConnected || isCounting) {
+        resetCallUI();
+        socket.emit('disconnect_call');
         statusText.textContent = 'Chamada encerrada';
-        callSubtext.textContent = 'Toque em Ligar para nova chamada';
-        soundWave.classList.remove('active');
         msgInput.disabled = true;
         sendBtn.disabled = true;
-        addMessage('Você encerrou a chamada.', 'system');
+        addMessage('Você encerrou a ligação.', 'system');
         return;
       }
 
-      // Inicia contagem regressiva de 3 segundos antes de conectar
       isCounting = true;
       let count = 3;
       callBtn.classList.add('counting');
-      callBtnText.textContent = `Ligando (${count}s)...`;
-      statusText.textContent = `Conectando em ${count}...`;
-      callSubtext.textContent = 'Preparando câmera e áudio...';
+      callBtnText.textContent = `${count}s...`;
+      statusText.textContent = `Ligando em ${count}...`;
 
-      countdownInterval = setInterval(() => {
+      countdown = setInterval(() => {
         count--;
         if (count > 0) {
-          callBtnText.textContent = `Ligando (${count}s)...`;
-          statusText.textContent = `Conectando em ${count}...`;
+          callBtnText.textContent = `${count}s...`;
+          statusText.textContent = `Ligando em ${count}...`;
         } else {
-          clearInterval(countdownInterval);
+          clearInterval(countdown);
           isCounting = false;
           callBtn.classList.remove('counting');
           callBtn.classList.add('in-call');
           callBtnText.textContent = 'Desligar';
+          nextBtn.textContent = 'Próximo';
           chatBox.innerHTML = '';
           socket.emit('find_partner');
         }
       }, 1000);
     });
 
-    micBtn.addEventListener('click', () => {
-      micBtn.classList.toggle('muted');
-    });
-
-    camBtn.addEventListener('click', () => {
-      camBtn.classList.toggle('muted');
-      localCamText.textContent = camBtn.classList.contains('muted') ? 'Câmera Pausada' : 'Sua Câmera';
+    nextBtn.addEventListener('click', () => {
+      resetCallUI();
+      callBtn.classList.add('in-call');
+      callBtnText.textContent = 'Desligar';
+      chatBox.innerHTML = '';
+      nextBtn.textContent = 'Próximo';
+      socket.emit('find_partner');
     });
 
     function sendMessage() {
@@ -441,25 +238,22 @@
     });
 
     socket.on('waiting', () => {
-      isInCall = true;
+      isConnected = true;
       statusText.textContent = 'Chamando...';
-      callSubtext.textContent = 'Aguardando alguém atender na linha...';
       msgInput.disabled = true;
       sendBtn.disabled = true;
-      addMessage('Chamando... aguardando outra pessoa entrar.', 'system');
+      addMessage('Aguardando outra pessoa entrar...', 'system');
     });
 
     socket.on('matched', () => {
-      isInCall = true;
+      isConnected = true;
       chatBox.innerHTML = '';
-      statusText.textContent = 'Em chamada ao vivo';
-      callSubtext.textContent = 'Vídeo e voz conectados em tempo real';
-      soundWave.classList.add('active');
-      startCallDuration();
+      statusText.textContent = 'Ao vivo • Conectado';
+      startTimer();
       msgInput.disabled = false;
       sendBtn.disabled = false;
       msgInput.focus();
-      addMessage('Chamada conectada! Vocês já podem conversar.', 'system');
+      addMessage('Conectado ao vivo! Diga oi.', 'system');
     });
 
     socket.on('receive_message', (msg) => {
@@ -467,16 +261,11 @@
     });
 
     socket.on('partner_disconnected', () => {
-      stopTimers();
-      isInCall = false;
-      callBtn.classList.remove('in-call', 'counting');
-      callBtnText.textContent = 'Ligar';
+      resetCallUI();
       statusText.textContent = 'Desconectado';
-      callSubtext.textContent = 'A outra pessoa encerrou a chamada';
-      soundWave.classList.remove('active');
       msgInput.disabled = true;
       sendBtn.disabled = true;
-      addMessage('A outra pessoa desligou a chamada.', 'system');
+      addMessage('A pessoa desconectou. Clique em "Próximo" ou "Ligar".', 'system');
     });
   </script>
 </body>
