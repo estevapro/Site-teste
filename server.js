@@ -9,6 +9,12 @@ const io = new Server(server);
 
 const PORT = process.env.PORT || 3000;
 
+// Libera o robô do Google para indexar o site
+app.get('/robots.txt', (req, res) => {
+  res.type('text/plain');
+  res.send('User-agent: *\nAllow: /');
+});
+
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });
